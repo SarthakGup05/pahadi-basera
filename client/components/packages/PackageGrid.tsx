@@ -25,6 +25,9 @@ import {
   Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as ShadcnCalendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -33,7 +36,7 @@ import {
   DialogTitle,
   DialogFooter
 } from '@/components/ui/dialog';
-import { PackageItem } from '@/lib/packagesData';
+import { PackageItem, packagesList } from '@/lib/packagesData';
 
 // Dynamic icon mapping helper
 const getIconComponent = (name: string) => {
@@ -73,9 +76,14 @@ export default function PackageGrid({
     const fetchPackages = async () => {
       try {
         const { data } = await api.get<PackageItem[]>('/api/packages/get-all-packages');
-        setPackages(data);
+        if (Array.isArray(data) && data.length > 0) {
+          setPackages(data);
+        } else {
+          setPackages(packagesList);
+        }
       } catch (err) {
-        console.error('Error fetching packages from DB:', err);
+        console.warn('Error fetching packages from DB, using defaults:', err);
+        setPackages(packagesList);
       } finally {
         setIsLoading(false);
       }
@@ -398,15 +406,32 @@ export default function PackageGrid({
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col">
                     <label className="text-[8px] font-bold text-stone-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> Select Date
+                      <Calendar className="w-3 h-3 text-[#10b981]" /> Select Date
                     </label>
-                    <input 
-                      type="date" 
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      required
-                      className="border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-850 bg-stone-50 focus:border-[#10b981] outline-none transition"
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center justify-between border border-stone-200 rounded-xl px-3 h-[38px] text-xs font-semibold text-stone-800 bg-stone-50 hover:bg-stone-100/80 focus:border-[#10b981] outline-hidden transition text-left cursor-pointer"
+                        >
+                          <span className="truncate">{startDate ? format(new Date(startDate), 'MMM dd, yyyy') : 'Pick Date'}</span>
+                          <Calendar className="w-3.5 h-3.5 text-stone-400 shrink-0 ml-1" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-3 bg-white rounded-2xl shadow-xl z-50 border border-stone-200" align="start">
+                        <ShadcnCalendar
+                          mode="single"
+                          selected={startDate ? new Date(startDate) : undefined}
+                          onSelect={(date) => {
+                            if (date) {
+                              setStartDate(format(date, 'yyyy-MM-dd'));
+                            }
+                          }}
+                          disabled={{ before: new Date() }}
+                          className="rounded-xl"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="flex flex-col">
                     <label className="text-[8px] font-bold text-stone-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
