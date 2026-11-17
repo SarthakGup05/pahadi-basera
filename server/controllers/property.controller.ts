@@ -570,3 +570,141 @@ export const calculateQuotation = async (req: Request, res: Response) => {
   }
 };
 
+/**
+ * Retrieves the availability calendar for a property.
+ * Returns all confirmed dates and active 10-minute hold dates for the next N months.
+ */
+export const getPropertyAvailability = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const months = Math.min(12, Math.max(1, parseInt(req.query.months as string, 10) || 6));
+
+    if (!id) {
+      return res.status(400).json({ error: 'Property ID is required.' });
+    }
+
+    const startDate = new Date();
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + months);
+
+    // Active holds: PENDING bookings created within the last 10 minutes
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+
+    const propertyId = id as string;
+
+    const bookings = await prisma.booking.findMany({
+      where: {
+        propertyId,
+        checkOut: { gte: startDate },
+        checkIn: { lte: endDate },
+        OR: [
+          { status: 'CONFIRMED' },
+          {
+            status: 'PENDING',
+            createdAt: { gt: tenMinutesAgo }
+          }
+        ]
+      },
+      select: {
+        id: true,
+        checkIn: true,
+        checkOut: true,
+        status: true,
+        createdAt: true
+      },
+      orderBy: { checkIn: 'asc' }
+    });
+
+    const bookedRanges = bookings.map((b) => ({
+      bookingId: b.id,
+      from: b.checkIn.toISOString().split('T')[0],
+      to: b.checkOut.toISOString().split('T')[0],
+      isHold: b.status === 'PENDING',
+      expiresAt: b.status === 'PENDING' ? new Date(b.createdAt.getTime() + 10 * 60 * 1000).toISOString() : null
+    }));
+
+    return res.status(200).json({
+      propertyId: id,
+      bookedRanges,
+      holdDurationMinutes: 10,
+      queriedMonths: months
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: 'Failed to fetch property availability', details: error.message });
+  }
+};
+
+/**
+ * Checks whether a specific date range is available for reservation.
+ */
+export const checkPropertyAvailability = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { checkIn, checkOut } = req.body;
+
+    if (!id || !checkIn || !checkOut) {
+      return res.status(400).json({ error: 'id, checkIn, and checkOut are required.' });
+    }
+
+    const checkInDate = new Date(checkIn);
+    const checkOutDate = new Date(checkOut);
+
+    if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
+      return res.status(400).json({ error: 'Invalid check-in or check-out date format.' });
+    }
+
+    if (checkInDate >= checkOutDate) {
+      return res.status(400).json({ error: 'Check-out date must be strictly after check-in date.' });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (checkInDate < today) {
+      return res.status(400).json({ error: 'Check-in date cannot be in the past.' });
+    }
+
+    // Active holds: PENDING created within the last 10 minutes
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+
+    const propertyId = id as string;
+
+    const collision = await prisma.booking.findFirst({
+      where: {
+        propertyId,
+        checkIn: { lt: checkOutDate },
+        checkOut: { gt: checkInDate },
+        OR: [
+          { status: 'CONFIRMED' },
+          {
+            status: 'PENDING',
+            createdAt: { gt: tenMinutesAgo }
+          }
+        ]
+      }
+    });
+
+    const nights = Math.ceil((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (collision) {
+      return res.status(200).json({
+        available: false,
+        reason: collision.status === 'PENDING' 
+          ? 'Dates are temporarily held by another traveler completing checkout.' 
+          : 'Dates are already reserved.',
+        isTemporaryHold: collision.status === 'PENDING',
+        nights
+      });
+    }
+
+    return res.status(200).json({
+      available: true,
+      nights
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: 'Failed to verify availability', details: error.message });
+  }
+};
+
+

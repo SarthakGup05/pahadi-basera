@@ -11,7 +11,9 @@ import {
   getPropertyById,
   getFeaturedProperties,
   getPopularProperties,
-  calculateQuotation
+  calculateQuotation,
+  getPropertyAvailability,
+  checkPropertyAvailability
 } from '../controllers/property.controller.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 
@@ -23,6 +25,8 @@ router.get('/search-properties', searchProperties);
 router.get('/featured-properties', getFeaturedProperties);
 router.get('/popular-properties', getPopularProperties);
 router.get('/get-property/:id', getPropertyById);
+router.get('/:id/availability', getPropertyAvailability);
+router.post('/:id/check-availability', checkPropertyAvailability);
 router.post('/calculate-quotation', calculateQuotation);
 
 // --- Protected Routes (Require Authentication) ---

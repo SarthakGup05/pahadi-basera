@@ -163,14 +163,29 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         throw new Error('PROPERTY_NOT_ACTIVE');
       }
 
-      // 2. Strict concurrency check inside transaction isolation scope
+      // 1. Lazy cleanup of expired PENDING holds (older than 10 minutes)
+      const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+      await tx.booking.updateMany({
+        where: {
+          propertyId,
+          status: 'PENDING',
+          createdAt: { lte: tenMinutesAgo }
+        },
+        data: { status: 'CANCELLED' }
+      });
+
+      // 2. Strict concurrency check: only CONFIRMED or active PENDING holds (<= 10 mins) block
       const overlappingBooking = await tx.booking.findFirst({
         where: {
           propertyId,
-          status: { in: ['CONFIRMED', 'PENDING'] },
-          AND: [
-            { checkIn: { lt: checkOutDate } },
-            { checkOut: { gt: checkInDate } }
+          checkIn: { lt: checkOutDate },
+          checkOut: { gt: checkInDate },
+          OR: [
+            { status: 'CONFIRMED' },
+            {
+              status: 'PENDING',
+              createdAt: { gt: tenMinutesAgo }
+            }
           ]
         }
       });
@@ -337,9 +352,29 @@ export const confirmBookingPayment = async (req: AuthRequest, res: Response) => 
       return res.status(400).json({ error: `Booking status is already ${booking.status}.` });
     }
 
-    const updatedBooking = await prisma.booking.update({
-      where: { id: bookingId },
-      data: { status: 'CONFIRMED' }
+    // Atomic confirmation inside interactive transaction to guarantee no race conditions
+    const updatedBooking = await prisma.$transaction(async (tx) => {
+      // Re-verify that no CONFIRMED booking collided with these dates
+      if (booking.propertyId && booking.checkIn && booking.checkOut) {
+        const conflictingConfirmed = await tx.booking.findFirst({
+          where: {
+            id: { not: bookingId },
+            propertyId: booking.propertyId,
+            status: 'CONFIRMED',
+            checkIn: { lt: booking.checkOut },
+            checkOut: { gt: booking.checkIn }
+          }
+        });
+
+        if (conflictingConfirmed) {
+          throw new Error('DATES_CLAIMED_BY_ANOTHER_GUEST');
+        }
+      }
+
+      return await tx.booking.update({
+        where: { id: bookingId },
+        data: { status: 'CONFIRMED' }
+      });
     });
 
     return res.status(200).json({
@@ -347,6 +382,11 @@ export const confirmBookingPayment = async (req: AuthRequest, res: Response) => 
       booking: updatedBooking
     });
   } catch (error: any) {
+    if (error.message === 'DATES_CLAIMED_BY_ANOTHER_GUEST') {
+      return res.status(409).json({ 
+        error: 'These dates were confirmed by another guest while your hold was pending. Payment will be refunded.' 
+      });
+    }
     return res.status(500).json({ error: 'Failed to confirm payment', details: error.message });
   }
 };
