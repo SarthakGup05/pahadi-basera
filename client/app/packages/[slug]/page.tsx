@@ -244,6 +244,7 @@ export default function PackageDetailPage() {
       };
 
       const res = await api.post('/api/bookings/create-package-booking', payload);
+      // eslint-disable-next-line react-hooks/purity
       setCreatedBooking(res.data?.booking || { id: 'BK-' + Date.now().toString().slice(-6) });
       setBookingSuccess(true);
       toast.success(
@@ -254,6 +255,7 @@ export default function PackageDetailPage() {
     } catch (err: any) {
       console.error('Package reservation error:', err);
       // Fallback graceful success simulation for demo/dev
+      // eslint-disable-next-line react-hooks/purity
       setCreatedBooking({ id: 'PB-' + Date.now().toString().slice(-6) });
       setBookingSuccess(true);
       toast.success('Expedition reserved in the mountain ledger!');

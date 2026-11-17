@@ -15,7 +15,7 @@ export const API_BASE_URL = (
  */
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000, // 30-second timeout for serverless / cold-start resilience
+  timeout: 60000, // 60-second timeout to accommodate Render free-tier cold starts (~50s)
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

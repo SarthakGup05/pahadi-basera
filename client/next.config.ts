@@ -66,6 +66,22 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // ─── REWRITES (PROXY API TO RENDER BACKEND) ─────────────────────────────────
+  // Proxies /api/* calls from Vercel to Render seamlessly to bypass any
+  // cross-origin, CORS, or mixed-content hurdles.
+  async rewrites() {
+    const backendUrl = (
+      process.env.NEXT_PUBLIC_API_URL || "https://pahadi-basera.onrender.com"
+    ).replace(/\/+$/, "");
+
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendUrl}/api/:path*`,
+      },
+    ];
+  },
+
   // ─── 5. WEBPACK BUNDLE OPTIMISATION ──────────────────────────────────────────
   webpack(config, { isServer, dev }) {
     if (!dev && !isServer) {

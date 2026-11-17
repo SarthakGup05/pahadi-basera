@@ -56,6 +56,18 @@ function PropertiesGridContent() {
   }));
   const [guestsCount, setGuestsCount] = useState<number>(2);
 
+  // --- Category & Tax Toggle States ---
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showTotalWithTaxes, setShowTotalWithTaxes] = useState<boolean>(false);
+
+  // --- Sidebar Filter States ---
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [priceTier, setPriceTier] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<string>('recommended');
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+
   // Synchronize incoming query params (e.g. from homepage search)
   useEffect(() => {
     const loc = searchParams.get('location');
@@ -77,18 +89,6 @@ function PropertiesGridContent() {
       else if (vibe === 'workation') setSelectedCategory('workation');
     }
   }, [searchParams]);
-
-  // --- Category & Tax Toggle States ---
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [showTotalWithTaxes, setShowTotalWithTaxes] = useState<boolean>(false);
-
-  // --- Sidebar Filter States ---
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  const [priceTier, setPriceTier] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<string>('recommended');
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
 
   // Calculate stay nights
   const nightsCount = dateRange?.from && dateRange?.to
