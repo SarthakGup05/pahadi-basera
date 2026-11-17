@@ -8,15 +8,18 @@ import { Button } from '@/components/ui/button';
 import Banner from '@/components/ui/Banner';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, Share2, Heart } from 'lucide-react';
 
-import { PropertyItem } from '@/lib/propertiesData';
+import { PropertyItem, defaultProperties } from '@/lib/propertiesData';
 import api from '@/lib/api';
 
 // Import modular page-specific subcomponents
 import PropertyGallery from '@/components/property-detail/PropertyGallery';
 import LightboxModal from '@/components/property-detail/LightboxModal';
 import PropertyDetailsCard from '@/components/property-detail/PropertyDetailsCard';
+import StayHighlights from '@/components/property-detail/StayHighlights';
+import MountainTerrainCard from '@/components/property-detail/MountainTerrainCard';
+import CancellationTimeline from '@/components/property-detail/CancellationTimeline';
 import AmenitiesSection from '@/components/property-detail/AmenitiesSection';
 import GuidelinesSection from '@/components/property-detail/GuidelinesSection';
 import ReviewsSection from '@/components/property-detail/ReviewsSection';
@@ -31,6 +34,7 @@ export default function PropertyDetailPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [pageLoading, setPageLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
 
   // Quotation States initialized to dynamic future dates
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
@@ -54,7 +58,7 @@ export default function PropertyDetailPage() {
   const [quotation, setQuotation] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch property dynamically from backend
+  // Fetch property dynamically from backend (with static fallback)
   useEffect(() => {
     const fetchProperty = async () => {
       if (!id) return;
@@ -108,6 +112,13 @@ export default function PropertyDetailPage() {
           };
           setProperty(mappedProperty);
 
+          // Save to user's recently viewed in localStorage
+          try {
+            const prev = JSON.parse(localStorage.getItem('pb_recently_viewed') || '[]');
+            const next = [mappedProperty.id, ...prev.filter((itemId: string) => itemId !== mappedProperty.id)].slice(0, 8);
+            localStorage.setItem('pb_recently_viewed', JSON.stringify(next));
+          } catch (e) {}
+
           // Map real DB reviews if present
           if (Array.isArray(data.reviews) && data.reviews.length > 0) {
             setReviews(data.reviews.map((r: any, idx: number) => ({
@@ -122,12 +133,34 @@ export default function PropertyDetailPage() {
           } else {
             setReviews([]);
           }
+          return;
+        }
+
+        // Try local fallback
+        const localMatch = defaultProperties.find((p) => p.id === id);
+        if (localMatch) {
+          setProperty(localMatch);
+          try {
+            const prev = JSON.parse(localStorage.getItem('pb_recently_viewed') || '[]');
+            const next = [localMatch.id, ...prev.filter((itemId: string) => itemId !== localMatch.id)].slice(0, 8);
+            localStorage.setItem('pb_recently_viewed', JSON.stringify(next));
+          } catch (e) {}
         } else {
           setNotFound(true);
         }
       } catch (err) {
-        console.error('Failed to load property details:', err);
-        setNotFound(true);
+        // Fallback to local catalog if API is offline
+        const localMatch = defaultProperties.find((p) => p.id === id);
+        if (localMatch) {
+          setProperty(localMatch);
+          try {
+            const prev = JSON.parse(localStorage.getItem('pb_recently_viewed') || '[]');
+            const next = [localMatch.id, ...prev.filter((itemId: string) => itemId !== localMatch.id)].slice(0, 8);
+            localStorage.setItem('pb_recently_viewed', JSON.stringify(next));
+          } catch (e) {}
+        } else {
+          setNotFound(true);
+        }
       } finally {
         setPageLoading(false);
       }
@@ -230,24 +263,24 @@ export default function PropertyDetailPage() {
 
   if (pageLoading) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-8">
+      <div className="min-h-screen bg-[#fcfbf9] flex flex-col items-center justify-center p-8">
         <Loader2 className="w-10 h-10 text-emerald-600 animate-spin mb-4" />
-        <p className="text-sm font-semibold tracking-wider uppercase text-gray-500">Loading Sanctuary...</p>
+        <p className="text-xs font-bold tracking-widest uppercase text-gray-500">Retrieving Sanctuary...</p>
       </div>
     );
   }
 
   if (notFound || !property) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-8 text-center">
+      <div className="min-h-screen bg-[#fcfbf9] flex flex-col items-center justify-center p-8 text-center">
         <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center text-red-500 mb-4">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h2 className="text-2xl font-semibold text-gray-900 mb-2">Homestay Not Found</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Homestay Not Found</h2>
         <p className="text-sm text-gray-500 max-w-md mb-6">
           The property you requested does not exist or may have been unlisted.
         </p>
-        <Button asChild className="rounded-full bg-zinc-900 hover:bg-emerald-600 text-white px-6">
+        <Button asChild className="rounded-full bg-zinc-900 hover:bg-emerald-600 text-white px-6 font-bold text-xs">
           <Link href="/properties">Return to Properties</Link>
         </Button>
       </div>
@@ -257,7 +290,7 @@ export default function PropertyDetailPage() {
   // Dynamic Breadcrumbs
   const breadcrumbs = [
     { label: 'Home', href: '/' },
-    { label: 'Destinations', href: '/properties' },
+    { label: 'Himalayan Stays', href: '/properties' },
     { label: property.location.split(',')[0], href: '/properties' },
     { label: property.title, isCurrent: true }
   ];
@@ -267,9 +300,9 @@ export default function PropertyDetailPage() {
     : [property.bgImage || 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=1920&auto=format&fit=crop'];
 
   return (
-    <div className="bg-zinc-50 min-h-screen pb-24 font-sans text-gray-800 antialiased relative">
+    <div className="bg-[#fcfbf9] min-h-screen pb-24 font-sans text-gray-800 antialiased relative">
       
-      {/* Cinematic Top Header */}
+      {/* 1. Cinematic Top Header */}
       <Banner
         title={property.title}
         subtitle={property.about}
@@ -279,46 +312,69 @@ export default function PropertyDetailPage() {
         overlayOpacity="medium"
         breadcrumbItems={breadcrumbs}
       >
-        <Button 
-          asChild 
-          variant="outline" 
-          className="rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 px-6 gap-2 transition-all duration-300 h-10 text-xs font-bold uppercase tracking-widest pointer-events-auto cursor-pointer"
-        >
-          <Link href="/properties">
-            ← Return to catalog
-          </Link>
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button 
+            asChild 
+            variant="outline" 
+            className="rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 px-5 gap-2 transition-all duration-300 h-10 text-xs font-bold uppercase tracking-wider cursor-pointer"
+          >
+            <Link href="/properties">
+              ← Return to catalog
+            </Link>
+          </Button>
+
+          <button
+            type="button"
+            onClick={() => setIsWishlisted(!isWishlisted)}
+            className="flex items-center gap-2 px-4 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+          >
+            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-white'}`} />
+            <span>{isWishlisted ? 'Saved' : 'Save'}</span>
+          </button>
+        </div>
       </Banner>
 
-      {/* 2. PREMIUM SEAMLESS & RESPONSIVE GALLERY SECTION */}
+      {/* 2. AIRBNB SIGNATURE 5-PHOTO BENTO GALLERY */}
       <PropertyGallery 
         property={property}
         galleryImages={galleryImages}
         onPhotoClick={setActivePhotoIdx}
       />
 
-      {/* Main Container */}
-      <div className="max-w-[1250px] mx-auto px-6 mt-12 sm:mt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      {/* 3. MAIN SPLIT CONTAINER: DETAILS (LEFT) & STICKY BOOKING CARD (RIGHT) */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           
-          {/* Left Column: Details & Features */}
-          <div className="lg:col-span-7 flex flex-col gap-10">
+          {/* Left Column: Details, Highlights, Terrain & Policies */}
+          <div className="lg:col-span-7 flex flex-col gap-8">
             
             {/* Stay Description Card */}
             <PropertyDetailsCard property={property} />
 
-            {/* Premium Custom Amenities */}
+            {/* Airbnb Style Stay Highlights */}
+            <StayHighlights property={property} />
+
+            {/* Himalayan Topography, Altitude & Road Access */}
+            <MountainTerrainCard property={property} />
+
+            {/* High-Altitude Amenities */}
             <AmenitiesSection property={property} />
+
+            {/* Cancellation Timeline */}
+            <CancellationTimeline 
+              policyText={property.cancellationPolicy} 
+              checkInDate={dateRange?.from} 
+            />
 
             {/* Guidelines & Policies */}
             <GuidelinesSection property={property} />
 
-            {/* Property Reviews Component */}
+            {/* Property Reviews */}
             <ReviewsSection property={property} reviews={reviews} />
 
           </div>
 
-          {/* Right Column: Dynamic Quotation & Booking Calculator Card */}
+          {/* Right Column: Sticky Quotation & Booking Calculator Card */}
           <BillingSection 
             property={property}
             dateRange={dateRange}
@@ -332,7 +388,7 @@ export default function PropertyDetailPage() {
         </div>
       </div>
 
-      {/* 4. PREMIUM FULLSCREEN LIGHTBOX SLIDESHOW MODAL */}
+      {/* 4. FULLSCREEN LIGHTBOX SLIDESHOW MODAL */}
       {activePhotoIdx !== null && (
         <LightboxModal 
           property={property}
