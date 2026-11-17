@@ -35,6 +35,7 @@ const Navbar = () => {
   const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [showBanner, setShowBanner] = useState(true);
 
   const { user, isAuthenticated, logout } = useAuth();
 
@@ -99,6 +100,31 @@ const Navbar = () => {
             : 'bg-transparent py-5 border-b border-white/10'
         }`}
       >
+        {/* Subtle Himalayan Seasonal Announcement Bar */}
+        {showBanner && !isScrolled && (
+          <div className="w-full bg-[#022c22]/90 backdrop-blur-md text-white text-[11px] py-1.5 px-4 hidden md:flex items-center justify-between border-b border-emerald-800/40 -mt-5 mb-3 transition-all">
+            <div className="max-w-[1350px] mx-auto w-full flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-bold text-emerald-300">Winter Snow Season:</span>
+                <span className="text-white/90">Fresh powder in Chopta & Jibhi • Complimentary evening woodfire bukhari on 3+ night bookings</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link href="/properties" className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 transition-colors text-[10px] uppercase tracking-wider">
+                  Explore Stays <ArrowRight className="w-3 h-3" />
+                </Link>
+                <button 
+                  onClick={() => setShowBanner(false)}
+                  className="text-white/40 hover:text-white cursor-pointer ml-1"
+                  aria-label="Dismiss banner"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="max-w-[1350px] mx-auto px-4 sm:px-6 flex items-center justify-between">
           
           {/* Logo - Pinned to Left */}

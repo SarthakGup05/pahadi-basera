@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
-import { PackageItem } from '@/lib/packagesData';
+import { PackageItem, packagesList as defaultPackagesList } from '@/lib/packagesData';
 import { 
   Clock, 
   MapPin, 
@@ -33,16 +33,17 @@ const getIconComponent = (name?: string) => {
 };
 
 const Packages = () => {
-  const [packagesList, setPackagesList] = useState<PackageItem[]>([]);
+  const [packagesList, setPackagesList] = useState<PackageItem[]>(defaultPackagesList);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const fetchPackages = async () => {
       try {
         const { data } = await api.get<PackageItem[]>('/api/packages/get-all-packages');
-        setPackagesList(Array.isArray(data) ? data : []);
+        setPackagesList(Array.isArray(data) && data.length > 0 ? data : defaultPackagesList);
       } catch (err) {
-        console.error('Failed to fetch packages:', err);
+        console.warn('Using default Himalayan packages:', err);
+        setPackagesList(defaultPackagesList);
       } finally {
         setIsLoading(false);
       }
@@ -121,8 +122,9 @@ const Packages = () => {
         {!isLoading && packagesList.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
             {packagesList.slice(0, 3).map((pkg, idx) => (
-              <div 
+              <Link 
                 key={pkg.id || idx}
+                href={`/packages/${pkg.id}`}
                 className="group flex flex-col bg-white rounded-[2rem] border border-gray-100 overflow-hidden shadow-[0_10px_30px_-15px_rgba(0,0,0,0.05)] hover:shadow-[0_30px_60px_-15px_rgba(16,185,129,0.15)] hover:-translate-y-2 hover:border-emerald-100/50 transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer"
               >
                 
@@ -246,7 +248,7 @@ const Packages = () => {
 
                 </div>
 
-              </div>
+              </Link>
             ))}
           </div>
         )}

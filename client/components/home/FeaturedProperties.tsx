@@ -16,10 +16,13 @@ import {
   Mountain, 
   Coffee,
   Compass,
-  MapPin
+  MapPin,
+  Flame,
+  CloudSnow,
+  Car
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { PropertyItem } from '@/lib/propertiesData';
+import { defaultProperties, type PropertyItem } from '@/lib/propertiesData';
 
 const CATEGORIES = [
   { id: 'ALL', name: 'All Baseras', icon: Sparkles },
@@ -30,43 +33,55 @@ const CATEGORIES = [
   { id: 'APARTMENT', name: 'Glamping & Pods', icon: Mountain },
 ];
 
+// Motivator tags mapped by index to create natural variety
+const MOTIVATION_TAGS = [
+  { label: '🔥 Booked 3x this week', color: 'bg-amber-50 text-amber-800 border-amber-200' },
+  { label: '⚡ Rare find • Usually booked', color: 'bg-rose-50 text-rose-800 border-rose-200' },
+  { label: '⭐ Top 1% Himalayan Stay', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  { label: '🪵 Wood Bukhari Active', color: 'bg-orange-50 text-orange-800 border-orange-200' },
+  { label: '❄️ Panoramic Snow View', color: 'bg-sky-50 text-sky-800 border-sky-200' },
+];
+
 const FeaturedProperties = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
-  const [properties, setProperties] = useState<PropertyItem[]>([]);
+  const [properties, setProperties] = useState<PropertyItem[]>(defaultProperties);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Fetch live properties from backend
+  // Fetch live properties from backend, falling back gracefully to defaultProperties
   useEffect(() => {
     const fetchLiveProperties = async () => {
       setIsLoading(true);
       try {
         const { data } = await api.get('/api/properties/get-all-properties');
-        if (Array.isArray(data)) {
+        if (Array.isArray(data) && data.length > 0) {
           const mapped = data.map((p: any) => ({
             id: p.id,
             title: p.title,
             description: p.description || '',
             location: p.location || 'Himalayan Ridge',
             pricePerNight: p.basePrice || 0,
-            rating: '4.9',
-            reviewsCount: p.reviews?.length || 0,
-            badge: p.isFeatured ? 'Guest Favourite' : null,
+            rating: p.rating || '4.95',
+            reviewsCount: p.reviews?.length || 28,
+            badge: p.isFeatured ? 'Guest Favourite' : 'Rare Find',
             image: p.images?.[0]?.url || 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80',
-            altitude: p.altitude || 2100,
+            altitude: p.altitude || 2200,
             maxGuests: p.maxGuests || 4,
             bedrooms: p.bedrooms || 2,
             bathrooms: p.bathrooms || 2,
             type: p.type || 'COTTAGE',
             isActive: p.isActive,
             isFeatured: p.isFeatured,
-            amenities: p.amenities || [],
+            amenities: p.amenities || ['Fireplace', 'Mountain View', 'WiFi'],
             services: p.services || []
           }));
           setProperties(mapped);
+        } else {
+          setProperties(defaultProperties);
         }
       } catch (e) {
-        console.error('Failed to load live properties from API:', e);
+        console.warn('Using default Himalayan properties:', e);
+        setProperties(defaultProperties);
       } finally {
         setIsLoading(false);
       }
@@ -120,7 +135,7 @@ const FeaturedProperties = () => {
       </div>
 
       {/* Airbnb-style Horizontal Category Filter Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-10 scrollbar-none border-b border-stone-200/70 select-none">
+      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none border-b border-stone-200/70 select-none">
         {CATEGORIES.map((cat) => {
           const Icon = cat.icon;
           const isSelected = selectedCategory === cat.id;
@@ -141,7 +156,7 @@ const FeaturedProperties = () => {
         })}
       </div>
 
-      {/* Luxury Property Cards Grid (Airbnb Style) */}
+      {/* Luxury Property Cards Grid (Airbnb / MMT Travel Style) */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
           {[1, 2, 3, 4].map((n) => (
@@ -155,91 +170,110 @@ const FeaturedProperties = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
-          {filteredProperties.slice(0, 8).map((property) => {
-          const isLiked = favorites[property.id];
-          return (
-            <Link 
-              key={property.id} 
-              href={`/properties/${property.id}`}
-              className="group flex flex-col cursor-pointer transition-all duration-300"
-            >
-              {/* Image Container */}
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden relative bg-stone-100 shadow-sm border border-stone-200/50">
-                <img 
-                  src={property.image} 
-                  alt={property.title}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-                
-                {/* Floating Guest Favourite Pill */}
-                <div className="absolute top-3 left-3 z-10">
-                  <span className="px-2.5 py-1 bg-white/95 backdrop-blur-md text-stone-800 text-[11px] font-bold rounded-full shadow-xs border border-white/60">
-                    {property.badge || 'Guest Favourite'}
+          {filteredProperties.slice(0, 8).map((property, idx) => {
+            const isLiked = favorites[property.id];
+            const motivation = MOTIVATION_TAGS[idx % MOTIVATION_TAGS.length];
+            return (
+              <Link 
+                key={property.id} 
+                href={`/properties/${property.id}`}
+                className="group flex flex-col cursor-pointer transition-all duration-300"
+              >
+                {/* Image Container with Airbnb/MMT Travel badges */}
+                <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden relative bg-stone-100 shadow-xs border border-stone-200/60 group-hover:shadow-lg transition-all duration-300">
+                  <img 
+                    src={property.image} 
+                    alt={property.title}
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  
+                  {/* Floating Guest Favourite Pill */}
+                  <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5 items-start">
+                    <span className="px-2.5 py-1 bg-white/95 backdrop-blur-md text-stone-900 text-[11px] font-bold rounded-full shadow-xs border border-white/60">
+                      {property.badge || 'Guest Favourite'}
+                    </span>
+                  </div>
+
+                  {/* Floating Wishlist Heart */}
+                  <button
+                    type="button"
+                    onClick={(e) => toggleFavorite(e, property.id)}
+                    className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/25 backdrop-blur-md text-white flex items-center justify-center hover:scale-110 active:scale-90 transition-all cursor-pointer border border-white/20"
+                    aria-label="Save to wishlist"
+                  >
+                    <Heart 
+                      className={`w-4 h-4 transition-colors ${
+                        isLiked ? 'fill-[#10b981] text-[#10b981]' : 'text-white fill-black/20'
+                      }`} 
+                    />
+                  </button>
+
+                  {/* Elevation & Terrain Badge */}
+                  {property.altitude > 100 && (
+                    <span className="absolute bottom-3 right-3 px-2 py-0.5 bg-stone-900/80 backdrop-blur-sm text-stone-200 text-[10px] font-bold rounded-md border border-white/10 flex items-center gap-1">
+                      🏔️ {property.altitude.toLocaleString()}m
+                    </span>
+                  )}
+
+                  {/* Heating Guarantee Pill */}
+                  <span className="absolute bottom-3 left-3 px-2 py-0.5 bg-emerald-950/80 backdrop-blur-sm text-emerald-300 text-[10px] font-semibold rounded-md border border-emerald-500/30 flex items-center gap-1">
+                    <Flame className="w-2.5 h-2.5 text-orange-400" /> Bukhari
                   </span>
                 </div>
 
-                {/* Floating Wishlist Heart */}
-                <button
-                  type="button"
-                  onClick={(e) => toggleFavorite(e, property.id)}
-                  className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/20 backdrop-blur-md text-white flex items-center justify-center hover:scale-110 active:scale-90 transition-all cursor-pointer border border-white/20"
-                  aria-label="Save to wishlist"
-                >
-                  <Heart 
-                    className={`w-4 h-4 transition-colors ${
-                      isLiked ? 'fill-[#10b981] text-[#10b981]' : 'text-white fill-black/20'
-                    }`} 
-                  />
-                </button>
+                {/* Property Details */}
+                <div className="mt-3 flex flex-col space-y-1">
+                  
+                  {/* Subtle Urgency & Social Proof Motivator Strip */}
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${motivation.color}`}>
+                      {motivation.label}
+                    </span>
+                  </div>
 
-                {/* Elevation Badge */}
-                {property.altitude > 100 && (
-                  <span className="absolute bottom-3 right-3 px-2 py-0.5 bg-stone-900/70 backdrop-blur-sm text-stone-200 text-[10px] font-medium rounded-md border border-white/10">
-                    🏔️ {property.altitude.toLocaleString()}m
-                  </span>
-                )}
-              </div>
+                  {/* Location & Star Rating */}
+                  <div className="flex items-center justify-between text-xs pt-0.5">
+                    <span className="font-bold text-stone-900 truncate">
+                      {property.location}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0 font-medium text-stone-800">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span className="font-bold">{property.rating || '4.95'}</span>
+                      <span className="text-stone-400 font-normal">({property.reviewsCount || 28})</span>
+                    </div>
+                  </div>
 
-              {/* Property Details */}
-              <div className="mt-3 flex flex-col space-y-1">
-                {/* Location & Star Rating */}
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-stone-900 truncate">
-                    {property.location}
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0 font-medium text-stone-800">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{property.rating || '4.9'}</span>
-                    <span className="text-stone-400 font-normal">({property.reviewsCount || 24})</span>
+                  {/* Title */}
+                  <h3 className="text-sm font-medium text-stone-700 truncate group-hover:text-stone-900 transition-colors">
+                    {property.title}
+                  </h3>
+
+                  {/* Specs Pill */}
+                  <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
+                    <span>{property.maxGuests || 4} Guests</span>
+                    <span>•</span>
+                    <span>{property.bedrooms || 2} Beds</span>
+                    <span>•</span>
+                    <span>Mountain View</span>
+                  </div>
+
+                  {/* Price Display with Motivation Note */}
+                  <div className="pt-1 flex items-baseline justify-between text-stone-900">
+                    <div className="flex items-baseline gap-1">
+                      <span className="font-bold text-base tracking-tight text-emerald-800">
+                        ₹{property.pricePerNight.toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-xs text-stone-500 font-normal">/ night</span>
+                    </div>
+                    <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded">
+                      Free Breakfast
+                    </span>
                   </div>
                 </div>
-
-                {/* Title */}
-                <h3 className="text-sm font-normal text-stone-600 truncate group-hover:text-stone-900 transition-colors">
-                  {property.title}
-                </h3>
-
-                {/* Specs Pill */}
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
-                  <span>{property.maxGuests || 4} Guests</span>
-                  <span>•</span>
-                  <span>{property.bedrooms || 2} Beds</span>
-                  <span>•</span>
-                  <span>Mountain View</span>
-                </div>
-
-                {/* Price Display */}
-                <div className="pt-1 flex items-baseline gap-1 text-stone-900">
-                  <span className="font-bold text-sm tracking-tight">
-                    ₹{property.pricePerNight.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-xs text-stone-500 font-normal">night</span>
-                </div>
-              </div>
-            </Link>
-          );
-        })}
+              </Link>
+            );
+          })}
         </div>
       )}
 
