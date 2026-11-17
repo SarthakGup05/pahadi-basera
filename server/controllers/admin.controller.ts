@@ -402,7 +402,7 @@ export const getOnboardedCreators = async (req: AuthRequest, res: Response) => {
         createdAt: true,
         _count: {
           select: {
-            blogPosts: true,
+            authoredPosts: true,
             referralEarnings: true
           }
         }
