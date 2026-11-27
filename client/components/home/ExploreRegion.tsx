@@ -13,8 +13,7 @@ const REGIONS = [
     title: 'Munsiyari',
     subtitle: 'Sunset over the Panchachuli peaks',
     properties: 24,
-    image:
-      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=800&auto=format&fit=crop',
+    image: '/images/regions/munsiyari.jpg',
   },
   {
     id: 'chopta',
@@ -23,8 +22,7 @@ const REGIONS = [
     title: 'Chopta',
     subtitle: 'Alpine meadows and Tungnath ridge',
     properties: 18,
-    image:
-      'https://images.unsplash.com/photo-1589136777351-fd6e473e09a5?q=80&w=800&auto=format&fit=crop',
+    image: '/images/regions/chopta-card.jpg',
   },
   {
     id: 'auli',
@@ -33,8 +31,7 @@ const REGIONS = [
     title: 'Auli',
     subtitle: 'Snow-draped oak forests and slopes',
     properties: 15,
-    image:
-      'https://images.unsplash.com/photo-1605649487212-47bdab064df7?q=80&w=800&auto=format&fit=crop',
+    image: '/images/regions/auli.jpg',
   },
   {
     id: 'kausani',
@@ -43,8 +40,7 @@ const REGIONS = [
     title: 'Kausani',
     subtitle: 'Wide Himalayan ridge panoramas',
     properties: 12,
-    image:
-      'https://images.unsplash.com/photo-1622396481328-9b1b78cdd9fd?q=80&w=800&auto=format&fit=crop',
+    image: '/images/regions/kausani.jpg',
   },
 ];
 
@@ -87,6 +83,13 @@ const ExploreRegion = () => {
               <img
                 src={region.image}
                 alt={`${region.title} valley`}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = '/images/hero-himalayas.jpg';
+                  }
+                }}
                 className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 loading="lazy"
               />
