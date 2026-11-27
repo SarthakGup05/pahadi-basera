@@ -118,6 +118,37 @@ export const createBlogPost = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Title, excerpt, and content are required' });
     }
 
+    // Ensure the creator has an active coupon/referral code when publishing about Our Stays
+    let referralCode = user.referralCode;
+    if (!referralCode) {
+      const cleanName = (user.fullName || user.email.split('@')[0] || 'HIMALAYA')
+        .replace(/[^a-zA-Z]/g, '')
+        .toUpperCase()
+        .slice(0, 6) || 'HIMA';
+      let unique = false;
+      while (!unique) {
+        const candidate = `${cleanName}${Math.floor(100 + Math.random() * 900)}`;
+        const existing = await prisma.user.findUnique({ where: { referralCode: candidate } });
+        if (!existing) {
+          referralCode = candidate;
+          unique = true;
+        }
+      }
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { referralCode }
+      });
+    }
+
+    const taggedProperty = taggedPropertyId
+      ? await prisma.property.findUnique({
+          where: { id: taggedPropertyId },
+          select: { id: true, title: true, location: true }
+        })
+      : null;
+
+    const authorDisplayName = user.fullName || user.email.split('@')[0];
+
     const newPost = await prisma.blogPost.create({
       data: {
         title: title.trim(),
@@ -131,18 +162,31 @@ export const createBlogPost = async (req: AuthRequest, res: Response) => {
         gearList: Array.isArray(gearList) ? gearList : ['Trekking poles', 'Water filter'],
         routeCoordinates: [],
         images: Array.isArray(images) && images.length > 0 ? images : ['https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=800&auto=format&fit=crop'],
-        authorName: user.fullName || user.email.split('@')[0],
+        authorName: authorDisplayName,
         authorRole: 'Verified Himalayan Creator',
         authorAvatar: user.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
         authorId: user.id,
         isVerifiedCreator: true,
-        taggedPropertyId: taggedPropertyId || null
+        taggedPropertyId: taggedProperty?.id || taggedPropertyId || null
+      }
+    });
+
+    // Notify Super Admin when a creator publishes an affiliate story (especially featuring Our Stays)
+    await prisma.notification.create({
+      data: {
+        title: taggedProperty ? 'Creator Featured Our Stay' : 'New Affiliate Story Published',
+        desc: `${authorDisplayName} published "${newPost.title}"${taggedProperty ? ` featuring ${taggedProperty.title} (${taggedProperty.location})` : ''}. Active coupon: ${referralCode}.`,
+        type: 'affiliate',
+        unread: true
       }
     });
 
     return res.status(201).json({
       message: 'Travel story published to the Himalayan Journal!',
-      post: newPost
+      post: newPost,
+      couponCode: referralCode,
+      discountPercentage: 5,
+      commissionPercentage: Math.round((user.commissionRate || 0.08) * 100)
     });
   } catch (error: any) {
     return res.status(500).json({ error: 'Failed to create blog post', details: error.message });
