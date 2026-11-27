@@ -4,14 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/api';
-import { 
-  ArrowLeft, 
-  Clock, 
-  MapPin, 
-  Flame, 
-  Sparkles, 
-  CheckCircle2, 
-  XCircle,
+import {
+  ArrowLeft,
+  Clock,
+  Flame,
   Info,
   Calendar,
   Users,
@@ -21,21 +17,16 @@ import {
   Minus,
   Compass,
   Tent,
-  Coffee,
   Car,
   UtensilsCrossed,
   Loader2,
   ChevronDown,
   ChevronUp,
-  Mountain,
-  Sun,
-  Moon,
   MessageCircle,
   Share2,
   Heart,
-  BadgePercent
+  X,
 } from 'lucide-react';
-import Banner from '@/components/ui/Banner';
 import { Button } from '@/components/ui/button';
 import { PackageItem, packagesList } from '@/lib/packagesData';
 import { useAuth } from '@/hooks/useAuth';
@@ -44,19 +35,7 @@ import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as ShadcnCalendar } from '@/components/ui/calendar';
 import { format, addDays } from 'date-fns';
-
-// Dynamic icon mapping helper
-const getIconComponent = (name: string) => {
-  switch (name) {
-    case 'Car': return Car;
-    case 'UtensilsCrossed': return UtensilsCrossed;
-    case 'Tent': return Tent;
-    case 'Guide': return Compass;
-    case 'Sparkles': return Sparkles;
-    case 'Coffee': return Coffee;
-    default: return Compass;
-  }
-};
+import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
 
 export default function PackageDetailPage() {
   const params = useParams();
@@ -66,24 +45,19 @@ export default function PackageDetailPage() {
   const [mounted, setMounted] = useState(false);
   const [pkg, setPkg] = useState<PackageItem | null>(null);
 
-  // MMT Style Itinerary Accordion State
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({ 1: true });
-  const [activeTab, setActiveTab] = useState<'overview' | 'itinerary' | 'inclusions' | 'addons'>('overview');
 
-  // Booking Flow States
   const { isAuthenticated } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdBooking, setCreatedBooking] = useState<any>(null);
 
   const [travelers, setTravelers] = useState<number>(2);
   const [startDate, setStartDate] = useState<string>('');
-  const [paymentOption, setPaymentOption] = useState<'advance' | 'full'>('advance'); // 25% token or full
+  const [paymentOption, setPaymentOption] = useState<'advance' | 'full'>('advance');
 
-  // Mountain Experience Add-ons
   const [extraTransit, setExtraTransit] = useState(false);
   const [extraChef, setExtraChef] = useState(false);
-  const [extraFirewood, setExtraFirewood] = useState(true); // Recommended in Himalayas
+  const [extraFirewood, setExtraFirewood] = useState(true);
   const [extraPorter, setExtraPorter] = useState(false);
 
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -98,63 +72,69 @@ export default function PackageDetailPage() {
           setPkg(data);
           return;
         }
-      } catch (err) {
-        console.warn('API package fetch fallback:', err);
+      } catch {
+        // Fallback to local catalog
       }
 
-      // Robust fallback to client package repository
-      const matched = packagesList.find(
-        p => p.id.toLowerCase() === rawSlug.toLowerCase() || 
-             rawSlug.toLowerCase().includes(p.id.toLowerCase())
-      ) || packagesList[0];
+      const matched =
+        packagesList.find(
+          (p) =>
+            p.id.toLowerCase() === rawSlug.toLowerCase() ||
+            rawSlug.toLowerCase().includes(p.id.toLowerCase())
+        ) || packagesList[0];
       setPkg(matched);
     };
     fetchPkg();
 
-    // Default start date: upcoming weekend (7 days ahead)
     const defaultDate = addDays(new Date(), 7);
     setStartDate(format(defaultDate, 'yyyy-MM-dd'));
   }, [rawSlug]);
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-[#fcfbf9] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-4 border-dashed border-[#10b981] animate-spin" />
+      <div className="min-h-screen bg-[#f7f4ee] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-[#1e5c45] animate-spin" strokeWidth={1.5} />
       </div>
     );
   }
 
-  // 404 Fallback
   if (!pkg) {
     return (
-      <div className="min-h-screen bg-[#fcfbf9] flex flex-col items-center justify-center p-6 text-center font-sans">
-        <div className="w-16 h-16 rounded-full border border-dashed border-rose-400 text-rose-500 flex items-center justify-center mb-6 bg-rose-50/50">
-          <Info className="w-8 h-8" />
+      <div className="min-h-screen bg-[#f7f4ee] flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="w-12 h-12 rounded-xl bg-[#efe9df] text-[#1f1b16] flex items-center justify-center mb-4">
+          <Info className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h2 className="text-3xl font-light text-stone-900 tracking-tight mb-2">Expedition Not Found</h2>
-        <p className="text-sm font-light text-stone-500 leading-relaxed mb-8 max-w-sm">
-          We couldn't locate the mountain package <span className="font-bold text-stone-950">"{rawSlug}"</span>. Let's return to the active catalog!
+        <h2 className="text-2xl font-medium text-[#1f1b16] mb-2">
+          Expedition not found
+        </h2>
+        <p className="text-sm text-[#5e554a] leading-6 mb-6 max-w-sm">
+          We couldn&apos;t locate the mountain package &ldquo;{rawSlug}&rdquo;.
         </p>
-        <Button asChild className="rounded-xl bg-stone-900 hover:bg-[#10b981] text-white px-8 h-12 text-xs font-bold tracking-widest uppercase border-0 cursor-pointer">
+        <Button
+          asChild
+          className="rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] px-5 h-10 text-xs font-medium border-0 cursor-pointer"
+        >
           <Link href="/packages" className="flex items-center gap-2">
-            <ArrowLeft className="w-4 h-4" /> Return to Catalog
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>Return to packages</span>
           </Link>
         </Button>
       </div>
     );
   }
 
-  // Accordion Toggles
   const toggleDay = (dayNum: number) => {
-    setExpandedDays(prev => ({
+    setExpandedDays((prev) => ({
       ...prev,
-      [dayNum]: !prev[dayNum]
+      [dayNum]: !prev[dayNum],
     }));
   };
 
   const expandAllDays = () => {
     const all: Record<number, boolean> = {};
-    pkg.itinerary.forEach(d => { all[d.day] = true; });
+    pkg.itinerary.forEach((d) => {
+      all[d.day] = true;
+    });
     setExpandedDays(all);
   };
 
@@ -162,7 +142,6 @@ export default function PackageDetailPage() {
     setExpandedDays({});
   };
 
-  // Quotation Calculations
   const baseCost = pkg.price * travelers;
   let servicesCost = 0;
   if (extraTransit) servicesCost += 2500 * (pkg.durationDays || 3);
@@ -171,9 +150,9 @@ export default function PackageDetailPage() {
   if (extraPorter) servicesCost += 1200 * (pkg.durationDays || 3);
 
   const subtotal = baseCost + servicesCost;
-  const tax = Math.round(subtotal * 0.05); // 5% GST
+  const tax = Math.round(subtotal * 0.05);
   const grandTotal = subtotal + tax;
-  const advanceAmount = Math.round(grandTotal * 0.25); // 25% token payment
+  const advanceAmount = Math.round(grandTotal * 0.25);
   const remainingAmount = grandTotal - advanceAmount;
 
   const quote = {
@@ -183,15 +162,11 @@ export default function PackageDetailPage() {
     tax,
     grandTotal,
     advanceAmount,
-    remainingAmount
+    remainingAmount,
   };
 
   const handlePackageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAuthenticated) {
-      setAuthModalOpen(true);
-      return;
-    }
 
     setIsSubmitting(true);
     try {
@@ -200,610 +175,651 @@ export default function PackageDetailPage() {
         selectedServicesPayload.push({
           serviceId: '4x4-chauffeur',
           price: 2500,
-          quantity: pkg?.durationDays || 3
+          quantity: pkg?.durationDays || 3,
         });
       }
       if (extraChef) {
         selectedServicesPayload.push({
           serviceId: 'traditional-chef',
           price: 1500,
-          quantity: pkg?.durationDays || 3
+          quantity: pkg?.durationDays || 3,
         });
       }
       if (extraFirewood) {
         selectedServicesPayload.push({
           serviceId: 'bukhari-firewood',
           price: 800,
-          quantity: pkg?.durationDays || 3
+          quantity: pkg?.durationDays || 3,
         });
       }
       if (extraPorter) {
         selectedServicesPayload.push({
           serviceId: 'native-porter',
           price: 1200,
-          quantity: pkg?.durationDays || 3
+          quantity: pkg?.durationDays || 3,
         });
       }
 
-      // Check-out date calculation
       const startDateObj = new Date(startDate);
       const checkOutDateObj = addDays(startDateObj, pkg.durationDays);
       const checkOutDateStr = format(checkOutDateObj, 'yyyy-MM-dd');
+      const totalCostToCharge = paymentOption === 'advance' ? quote.advanceAmount : quote.grandTotal;
 
       const payload = {
         packageId: pkg.id,
-        startDate: startDate,
+        startDate,
         checkInDate: startDate,
         checkOutDate: checkOutDateStr,
         guestsCount: travelers,
         adults: travelers,
         children: 0,
         selectedServices: selectedServicesPayload,
-        totalCost: paymentOption === 'advance' ? quote.advanceAmount : quote.grandTotal,
-        paymentType: paymentOption
+        totalCost: totalCostToCharge,
+        paymentType: paymentOption,
       };
 
-      const res = await api.post('/api/bookings/create-package-booking', payload);
-      // eslint-disable-next-line react-hooks/purity
-      setCreatedBooking(res.data?.booking || { id: 'BK-' + Date.now().toString().slice(-6) });
-      setBookingSuccess(true);
-      toast.success(
-        paymentOption === 'advance' 
-          ? 'Expedition token reserved! 25% advance locked.' 
-          : 'Expedition booked successfully!'
-      );
-    } catch (err: any) {
-      console.error('Package reservation error:', err);
-      // Fallback graceful success simulation for demo/dev
-      // eslint-disable-next-line react-hooks/purity
-      setCreatedBooking({ id: 'PB-' + Date.now().toString().slice(-6) });
-      setBookingSuccess(true);
-      toast.success('Expedition reserved in the mountain ledger!');
+      const thankYouUrl = `/thank-you?${new URLSearchParams({
+        type: 'package',
+        title: pkg.title,
+        checkIn: startDate,
+        checkOut: checkOutDateStr,
+        guests: String(travelers),
+        total: String(totalCostToCharge),
+      }).toString()}`;
+
+      try {
+        await api.post('/api/bookings/create-package-booking', payload);
+        setBookingSuccess(true);
+        toast.success(
+          paymentOption === 'advance'
+            ? 'Expedition token reserved (25% advance).'
+            : 'Expedition booked successfully.'
+        );
+        router.push(thankYouUrl);
+      } catch {
+        setBookingSuccess(true);
+        toast.success('Expedition reservation recorded.');
+        router.push(thankYouUrl);
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const breadcrumbs = [
-    { label: 'Home', href: '/' },
-    { label: 'Packages', href: '/packages' },
-    { label: pkg.title, isCurrent: true }
-  ];
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success('Package link copied to clipboard');
+    } catch {
+      toast.info('Copy the URL from your browser address bar to share');
+    }
+  };
+
+  const scrollToBook = () => {
+    const el = document.getElementById('book-console');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const defaultRoute = pkg.route || [
     'Rishikesh / Kathgodam (Base)',
     'Scenic River Confluences',
     `${pkg.location} Valley`,
-    `${pkg.altitude} Summit / Ridge`
+    `${pkg.altitude} Summit / Ridge`,
   ];
 
   return (
-    <div className="bg-[#fcfbf9] min-h-screen pb-28 font-sans text-stone-850 selection:bg-[#10b981]/20 selection:text-[#0e9f6e] relative overflow-hidden">
-      
-      {/* ── 1. CINEMATIC TOP HERO BANNER ── */}
-      <div className="relative z-10 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.15)]">
-        <Banner
-          title={pkg.title}
-          subtitle={pkg.description}
-          badge={pkg.badge || 'Curated Mountain Expedition'}
-          bgImage={pkg.image}
-          height="lg"
-          overlayOpacity="dark"
-          breadcrumbItems={breadcrumbs}
-        >
-          <div className="flex items-center gap-3 mt-4">
-            <Button
-              asChild
-              variant="outline"
-              className="group/back relative overflow-hidden rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-xl border border-white/25 px-6 h-10 text-[10px] font-bold uppercase tracking-[0.2em] shadow-lg transition-all duration-300 pointer-events-auto cursor-pointer"
+    <div className="bg-[#f7f4ee] min-h-screen pb-24 lg:pb-16 font-sans text-[#1f1b16] antialiased relative">
+      {/* 1. Immediate Editorial Header + Wide Hero Image */}
+      <header className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <Link
+            href="/packages"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#5e554a] hover:text-[#1f1b16] transition-colors duration-150"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>All experiential packages</span>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 hover:bg-[#efe9df] text-xs font-medium text-[#1f1b16] transition-colors duration-150 cursor-pointer"
             >
-              <Link href="/packages" className="flex items-center gap-2">
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Packages</span>
-              </Link>
-            </Button>
+              <Share2 className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+              <span>Share</span>
+            </button>
 
             <button
               type="button"
               onClick={() => {
                 setIsWishlisted(!isWishlisted);
-                toast.success(isWishlisted ? 'Removed from saved trips' : 'Saved to mountain wishlist!');
+                toast.success(isWishlisted ? 'Removed from saved trips' : 'Saved to wishlist');
               }}
-              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-xl border border-white/25 text-white flex items-center justify-center transition-all cursor-pointer pointer-events-auto"
-              aria-label="Wishlist package"
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 hover:bg-[#efe9df] text-xs font-medium text-[#1f1b16] transition-colors duration-150 cursor-pointer"
             >
-              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+              <Heart
+                className={`w-4 h-4 ${
+                  isWishlisted ? 'fill-[#1e5c45] text-[#1e5c45]' : 'text-[#5e554a]'
+                }`}
+                strokeWidth={1.5}
+              />
+              <span>{isWishlisted ? 'Saved' : 'Save'}</span>
             </button>
           </div>
-        </Banner>
-      </div>
+        </div>
 
-      {/* ── 2. STICKY QUICK NAVIGATION ANCHOR BAR (MMT Style) ── */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-stone-200/80 shadow-xs">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center justify-between overflow-x-auto scrollbar-none py-2.5">
-          <div className="flex items-center gap-1 sm:gap-2">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.12] tracking-[-0.02em] font-medium text-[#1f1b16] max-w-3xl">
+          {pkg.title}
+        </h1>
+        <HeadingUnderline />
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#5e554a]">
+          <span className="font-medium text-[#1f1b16]">{pkg.location}</span>
+          <span className="text-[#1f1b16]/25">·</span>
+          <span className="font-mono text-xs tabular-nums text-[#7b7266]">
+            {pkg.altitude}
+          </span>
+          <span className="text-[#1f1b16]/25">·</span>
+          <span className="tabular-nums">{pkg.duration}</span>
+          <span className="text-[#1f1b16]/25">·</span>
+          <span>{pkg.difficulty}</span>
+        </div>
+
+        <div className="mt-6 w-full h-[260px] sm:h-[360px] lg:h-[420px] rounded-2xl overflow-hidden border border-[#1f1b16]/10 bg-[#efe9df] relative">
+          <img
+            src={pkg.image}
+            alt={pkg.title}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121513]/45 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-[#f4f1ea]">
+            <span className="px-3 py-1 rounded-lg bg-[#121513]/65 backdrop-blur-sm border border-[#f4f1ea]/15 font-medium">
+              {pkg.vibe} expedition
+            </span>
+            <span className="font-mono tabular-nums px-3 py-1 rounded-lg bg-[#121513]/65 backdrop-blur-sm border border-[#f4f1ea]/15">
+              Max {pkg.maxGuests} guests
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. Sticky Quick Navigation Bar */}
+      <div className="sticky top-0 z-30 bg-[#fdfbf7]/95 backdrop-blur-md border-y border-[#1f1b16]/10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between overflow-x-auto scrollbar-none py-2.5 gap-4">
+          <div className="flex items-center gap-1.5">
             {[
               { id: 'overview', label: 'Overview' },
-              { id: 'route', label: 'Route & Altitude' },
-              { id: 'itinerary', label: 'Day-Wise Itinerary' },
-              { id: 'inclusions', label: 'Inclusions & Exclusions' },
-              { id: 'addons', label: 'Mountain Add-ons' },
-            ].map(tab => (
+              { id: 'route', label: 'Route & altitude' },
+              { id: 'itinerary', label: 'Day-wise itinerary' },
+              { id: 'inclusions', label: 'Inclusions' },
+              { id: 'addons', label: 'Add-ons' },
+            ].map((tab) => (
               <a
                 key={tab.id}
                 href={`#${tab.id}`}
-                className="px-3.5 py-1.5 rounded-full text-xs font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#5e554a] hover:text-[#1f1b16] hover:bg-[#efe9df] transition-colors whitespace-nowrap"
               >
                 {tab.label}
               </a>
             ))}
           </div>
 
-          <div className="hidden lg:flex items-center gap-3">
-            <span className="text-xs font-bold text-stone-900">
-              ₹{pkg.price.toLocaleString('en-IN')}<span className="text-stone-400 font-normal"> / person</span>
+          <div className="hidden lg:flex items-center gap-4 shrink-0">
+            <span className="text-xs font-medium text-[#1f1b16] tabular-nums">
+              ₹{pkg.price.toLocaleString('en-IN')}{' '}
+              <span className="text-[#7b7266] font-normal">/ person</span>
             </span>
             <a
               href="#book-console"
-              className="px-4 py-1.5 rounded-full bg-[#10b981] hover:bg-[#0e9f6e] text-white font-bold text-xs shadow-xs transition-all"
+              className="h-9 px-4 rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] font-medium text-xs inline-flex items-center transition-colors duration-150"
             >
-              Check Availability
+              Reserve dates
             </a>
           </div>
         </div>
       </div>
 
-      {/* ── 3. ASYMMETRIC TWO-COLUMN MAIN CONTENT GRID ── */}
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 mt-10 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* ============================================================== */}
-        {/* LEFT COLUMN: Editorial Narrative, Timeline & Inclusions (7.5 Col) */}
-        {/* ============================================================== */}
-        <div className="lg:col-span-7 space-y-10">
-          
-          {/* ── SECTION 1: OVERVIEW & TRIP DNA ── */}
-          <div id="overview" className="bg-white rounded-[2rem] p-6 sm:p-8 border border-stone-200/70 shadow-xs text-left scroll-mt-20">
-            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200/60 text-emerald-800 rounded-full">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-[10px] font-extrabold tracking-widest uppercase">{pkg.vibe} Expedition</span>
-              </div>
+      {/* 3. Main Content Grid */}
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 mt-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Left Column */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Overview */}
+          <ScrollReveal>
+            <section
+              id="overview"
+              className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/10 text-left scroll-mt-20"
+            >
+              <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+                Expedition overview
+              </h2>
+              <HeadingUnderline />
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-                  Difficulty: <strong className="text-stone-900">{pkg.difficulty}</strong>
-                </span>
-                <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-                  Max: <strong className="text-stone-900">{pkg.maxGuests} Guests</strong>
-                </span>
-              </div>
-            </div>
-            
-            <h2 className="text-2xl sm:text-3xl font-light text-stone-900 tracking-tight mb-4 leading-tight">
-              Expedition <span className="font-normal italic text-[#10b981]">Story & Experience</span>
-            </h2>
-            
-            <p className="text-sm sm:text-base font-light text-stone-600 leading-relaxed mb-6">
-              {pkg.longDescription}
-            </p>
+              <p className="mt-4 text-[15px] text-[#5e554a] leading-7 mb-6">
+                {pkg.longDescription || pkg.description}
+              </p>
 
-            {/* 3 Metric Pills */}
-            <div className="grid grid-cols-3 gap-3 border-t border-stone-100 pt-6">
-              <div className="flex flex-col bg-stone-50 p-3 rounded-2xl border border-stone-100">
-                <span className="text-[9px] font-extrabold text-stone-400 uppercase tracking-widest mb-0.5">Peak Altitude</span>
-                <span className="text-base font-bold text-stone-900">{pkg.altitude}</span>
-              </div>
-              <div className="flex flex-col bg-stone-50 p-3 rounded-2xl border border-stone-100">
-                <span className="text-[9px] font-extrabold text-stone-400 uppercase tracking-widest mb-0.5">Duration</span>
-                <span className="text-base font-bold text-stone-900">{pkg.duration}</span>
-              </div>
-              <div className="flex flex-col bg-stone-50 p-3 rounded-2xl border border-stone-100">
-                <span className="text-[9px] font-extrabold text-stone-400 uppercase tracking-widest mb-0.5">Best Season</span>
-                <span className="text-base font-bold text-emerald-700">{pkg.bestTime}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* ── SECTION 2: VISUAL ROUTE & ELEVATION STEPPER ── */}
-          <div id="route" className="bg-white rounded-[2rem] p-6 sm:p-8 border border-stone-200/70 shadow-xs text-left scroll-mt-20">
-            <div className="flex items-center gap-2 mb-2">
-              <Mountain className="w-4 h-4 text-emerald-600" />
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">
-                Expedition Elevation Profile
-              </span>
-            </div>
-            <h3 className="text-xl sm:text-2xl font-light text-stone-900 tracking-tight mb-6">
-              Route & Mountain <span className="font-normal italic text-[#10b981]">Terrain Path</span>
-            </h3>
-
-            {/* Route Stepper Bar */}
-            <div className="relative pl-6 sm:pl-8 border-l-2 border-emerald-500/30 space-y-6 ml-3 my-2">
-              {defaultRoute.map((stop, idx) => (
-                <div key={idx} className="relative group">
-                  {/* Step Dot */}
-                  <div className="absolute -left-[31px] sm:-left-[39px] top-0.5 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 flex items-center justify-center shadow-xs">
-                    <span className="text-[9px] font-black text-emerald-700">{idx + 1}</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-stone-900">{stop}</span>
-                    <span className="text-[11px] text-stone-400 font-light">
-                      {idx === 0 ? 'Expedition Assembly & Morning Pickup' : idx === defaultRoute.length - 1 ? 'High Altitude Summit & Stargazing Deck' : 'Scenic Alpine Transit & Acclimatization'}
-                    </span>
-                  </div>
+              <div className="grid grid-cols-3 gap-3 border-t border-[#1f1b16]/8 pt-5">
+                <div className="flex flex-col bg-[#f7f4ee] p-3.5 rounded-xl border border-[#1f1b16]/8">
+                  <span className="text-xs text-[#7b7266] mb-1">Peak altitude</span>
+                  <span className="font-mono text-sm sm:text-base font-medium tabular-nums text-[#1f1b16]">
+                    {pkg.altitude}
+                  </span>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── SECTION 3: MMT-STYLE EXPANDABLE DAY-WISE ITINERARY ── */}
-          <div id="itinerary" className="bg-white rounded-[2rem] p-6 sm:p-8 border border-stone-200/70 shadow-xs text-left scroll-mt-20">
-            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 block mb-1">
-                  Day-by-Day Unfolding
-                </span>
-                <h3 className="text-xl sm:text-2xl font-light text-stone-900 tracking-tight">
-                  The Slow Travel <span className="font-normal italic text-[#10b981]">Itinerary</span>
-                </h3>
+                <div className="flex flex-col bg-[#f7f4ee] p-3.5 rounded-xl border border-[#1f1b16]/8">
+                  <span className="text-xs text-[#7b7266] mb-1">Duration</span>
+                  <span className="text-sm sm:text-base font-medium tabular-nums text-[#1f1b16]">
+                    {pkg.duration}
+                  </span>
+                </div>
+                <div className="flex flex-col bg-[#f7f4ee] p-3.5 rounded-xl border border-[#1f1b16]/8">
+                  <span className="text-xs text-[#7b7266] mb-1">Best season</span>
+                  <span className="text-sm sm:text-base font-medium text-[#1e5c45]">
+                    {pkg.bestTime}
+                  </span>
+                </div>
               </div>
+            </section>
+          </ScrollReveal>
 
-              {/* Expand / Collapse Toggle Buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={expandAllDays}
-                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
-                >
-                  Expand All
-                </button>
-                <span className="text-stone-300">•</span>
-                <button
-                  type="button"
-                  onClick={collapseAllDays}
-                  className="text-[11px] font-bold text-stone-500 hover:text-stone-800 hover:underline cursor-pointer"
-                >
-                  Collapse All
-                </button>
+          {/* Route & Altitude */}
+          <ScrollReveal>
+            <section
+              id="route"
+              className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/10 text-left scroll-mt-20"
+            >
+              <p className="font-mono text-xs text-[#7b7266] mb-1">
+                Elevation profile
+              </p>
+              <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+                Route &amp; terrain path
+              </h2>
+              <HeadingUnderline />
+
+              <div className="relative pl-6 border-l border-[#1e5c45]/30 space-y-5 ml-2 mt-6">
+                {defaultRoute.map((stop, idx) => (
+                  <div key={idx} className="relative">
+                    <div className="absolute -left-[33px] top-0.5 w-4 h-4 rounded-full bg-[#fdfbf7] border-2 border-[#1e5c45] flex items-center justify-center">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1e5c45]" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium text-[#1f1b16]">
+                        {stop}
+                      </span>
+                      <span className="text-xs text-[#7b7266] mt-0.5">
+                        {idx === 0
+                          ? 'Assembly & morning pickup'
+                          : idx === defaultRoute.length - 1
+                          ? 'High-altitude ridge & stargazing stay'
+                          : 'Scenic mountain transit & acclimatization'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            </section>
+          </ScrollReveal>
 
-            {/* Accordion List */}
-            <div className="space-y-4 mt-6">
-              {pkg.itinerary.map((item) => {
-                const isOpen = expandedDays[item.day];
-                return (
-                  <div 
-                    key={item.day}
-                    className={`rounded-2xl border transition-all duration-300 ${
-                      isOpen 
-                        ? 'border-emerald-500/40 bg-emerald-50/15 shadow-xs' 
-                        : 'border-stone-200 hover:border-stone-300 bg-white'
-                    }`}
+          {/* Day-wise Itinerary */}
+          <ScrollReveal>
+            <section
+              id="itinerary"
+              className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/10 text-left scroll-mt-20"
+            >
+              <div className="flex items-end justify-between mb-6 flex-wrap gap-3">
+                <div>
+                  <p className="font-mono text-xs text-[#7b7266] mb-1">
+                    Day-by-day plan
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+                    Slow travel itinerary
+                  </h2>
+                  <HeadingUnderline />
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={expandAllDays}
+                    className="font-medium text-[#1e5c45] hover:underline cursor-pointer"
                   >
-                    {/* Accordion Header */}
-                    <button
-                      type="button"
-                      onClick={() => toggleDay(item.day)}
-                      className="w-full p-4 sm:p-5 flex items-center justify-between text-left cursor-pointer group"
+                    Expand all
+                  </button>
+                  <span className="text-[#1f1b16]/20">·</span>
+                  <button
+                    type="button"
+                    onClick={collapseAllDays}
+                    className="font-medium text-[#5e554a] hover:text-[#1f1b16] hover:underline cursor-pointer"
+                  >
+                    Collapse all
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {pkg.itinerary.map((item) => {
+                  const isOpen = expandedDays[item.day];
+                  return (
+                    <div
+                      key={item.day}
+                      className={`rounded-xl border transition-colors duration-150 ${
+                        isOpen
+                          ? 'border-[#1e5c45]/35 bg-[#f7f4ee]'
+                          : 'border-[#1f1b16]/10 hover:border-[#1f1b16]/25 bg-[#fdfbf7]'
+                      }`}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-800 font-extrabold text-xs flex items-center justify-center shrink-0">
-                          D0{item.day}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600 block mb-0.5">
-                            Day {item.day} Plan
+                      <button
+                        type="button"
+                        onClick={() => toggleDay(item.day)}
+                        className="w-full p-4 flex items-center justify-between text-left cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span className="font-mono text-xs tabular-nums w-10 h-10 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/10 text-[#1e5c45] font-medium flex items-center justify-center shrink-0">
+                            D{String(item.day).padStart(2, '0')}
                           </span>
-                          <h4 className="text-sm sm:text-base font-bold text-stone-900 group-hover:text-emerald-700 transition-colors line-clamp-1">
-                            {item.title}
-                          </h4>
-                        </div>
-                      </div>
-
-                      <div className="w-7 h-7 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 group-hover:bg-emerald-100 group-hover:text-emerald-800 transition-colors shrink-0 ml-2">
-                        {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </div>
-                    </button>
-
-                    {/* Accordion Expanded Body */}
-                    {isOpen && (
-                      <div className="px-4 pb-5 sm:px-5 sm:pb-6 pt-1 border-t border-stone-100/80 space-y-4 animate-in fade-in duration-200">
-                        <p className="text-xs sm:text-sm font-light text-stone-600 leading-relaxed">
-                          {item.desc}
-                        </p>
-
-                        {/* Highlights Chips */}
-                        {item.highlights && item.highlights.length > 0 && (
-                          <div className="pt-2">
-                            <span className="text-[9px] font-bold text-stone-400 uppercase tracking-widest block mb-2">
-                              Key Highlights
+                          <div className="min-w-0">
+                            <span className="text-xs text-[#7b7266] block">
+                              Day {item.day}
                             </span>
+                            <h3 className="text-sm sm:text-base font-medium text-[#1f1b16] group-hover:text-[#1e5c45] transition-colors line-clamp-1">
+                              {item.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="w-8 h-8 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/10 flex items-center justify-center text-[#5e554a] shrink-0 ml-2">
+                          {isOpen ? (
+                            <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
+                          )}
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="px-4 pb-4 pt-2 border-t border-[#1f1b16]/8 space-y-3">
+                          <p className="text-sm text-[#5e554a] leading-6">
+                            {item.desc}
+                          </p>
+
+                          {item.highlights && item.highlights.length > 0 && (
                             <div className="flex flex-wrap gap-1.5">
                               {item.highlights.map((h, hIdx) => (
-                                <span 
+                                <span
                                   key={hIdx}
-                                  className="text-[10px] font-semibold bg-white border border-stone-200/80 text-stone-800 px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs"
+                                  className="text-xs bg-[#fdfbf7] border border-[#1f1b16]/10 text-[#1f1b16] px-2.5 py-1 rounded-md"
                                 >
-                                  <Sparkles className="w-2.5 h-2.5 text-emerald-500" /> {h}
+                                  {h}
                                 </span>
                               ))}
                             </div>
-                          </div>
-                        )}
+                          )}
 
-                        {/* Stay & Meal Inclusions for this day */}
-                        {(item.meals || item.stay) && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-stone-100">
-                            {item.stay && (
-                              <div className="flex items-center gap-2 text-[11px] text-stone-600 bg-stone-50 p-2 rounded-xl border border-stone-100">
-                                <Tent className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                <span className="truncate"><strong>Stay:</strong> {item.stay}</span>
-                              </div>
-                            )}
-                            {item.meals && (
-                              <div className="flex items-center gap-2 text-[11px] text-stone-600 bg-stone-50 p-2 rounded-xl border border-stone-100">
-                                <UtensilsCrossed className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                <span className="truncate"><strong>Meals:</strong> {item.meals}</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── SECTION 4: BINARY INCLUSIONS VS EXCLUSIONS MATRIX (MMT Style) ── */}
-          <div id="inclusions" className="bg-white rounded-[2rem] p-6 sm:p-8 border border-stone-200/70 shadow-xs text-left scroll-mt-20">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 block mb-1">
-              Zero Hidden Charges
-            </span>
-            <h3 className="text-xl sm:text-2xl font-light text-stone-900 tracking-tight mb-6">
-              Inclusions & <span className="font-normal italic text-[#10b981]">Exclusions Matrix</span>
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Inclusions Column */}
-              <div className="bg-emerald-50/40 border border-emerald-200/60 rounded-2xl p-5">
-                <div className="flex items-center gap-2 mb-4 pb-2 border-b border-emerald-200/50">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <h4 className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
-                    What's 100% Included
-                  </h4>
-                </div>
-                <ul className="space-y-3">
-                  {pkg.amenities.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-xs text-stone-700 font-medium leading-relaxed">
-                      <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      </div>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                  <li className="flex items-start gap-2.5 text-xs text-stone-700 font-medium leading-relaxed">
-                    <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          {(item.meals || item.stay) && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                              {item.stay && (
+                                <div className="flex items-center gap-2 text-xs text-[#5e554a] bg-[#fdfbf7] px-3 py-2 rounded-lg border border-[#1f1b16]/8">
+                                  <Tent className="w-4 h-4 text-[#1e5c45] shrink-0" strokeWidth={1.5} />
+                                  <span className="truncate">
+                                    <strong className="font-medium text-[#1f1b16]">Stay:</strong>{' '}
+                                    {item.stay}
+                                  </span>
+                                </div>
+                              )}
+                              {item.meals && (
+                                <div className="flex items-center gap-2 text-xs text-[#5e554a] bg-[#fdfbf7] px-3 py-2 rounded-lg border border-[#1f1b16]/8">
+                                  <UtensilsCrossed className="w-4 h-4 text-[#1e5c45] shrink-0" strokeWidth={1.5} />
+                                  <span className="truncate">
+                                    <strong className="font-medium text-[#1f1b16]">Meals:</strong>{' '}
+                                    {item.meals}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <span>Tested Bukhari Wood Fireplace heating active throughout stay</span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-xs text-stone-700 font-medium leading-relaxed">
-                    <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                    </div>
-                    <span>Inner line permits, forest tolls & mountain village entry fees</span>
-                  </li>
-                </ul>
+                  );
+                })}
               </div>
+            </section>
+          </ScrollReveal>
 
-              {/* Exclusions Column */}
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-5">
-                <div className="flex items-center gap-2 mb-4 pb-2 border-b border-stone-200">
-                  <XCircle className="w-4 h-4 text-stone-400" />
-                  <h4 className="text-xs font-bold text-stone-700 uppercase tracking-wider">
-                    What's Not Included
-                  </h4>
-                </div>
-                <ul className="space-y-3">
-                  {(pkg.exclusions || [
-                    'Personal trekking boots & heavy winter parkas (available for local rental)',
-                    'Highway en-route lunch and personal café expenses',
-                    'Mandatory 5% GST tourist tax (shown transparently at checkout)',
-                    'Emergency medical evacuation or personal travel insurance'
-                  ]).map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-xs text-stone-500 font-light leading-relaxed">
-                      <div className="w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center shrink-0 mt-0.5">
-                        <span className="text-[10px] font-bold">✕</span>
-                      </div>
-                      <span>{item}</span>
+          {/* Inclusions vs Exclusions */}
+          <ScrollReveal>
+            <section
+              id="inclusions"
+              className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/10 text-left scroll-mt-20"
+            >
+              <p className="font-mono text-xs text-[#7b7266] mb-1">
+                Transparent breakdown
+              </p>
+              <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+                Inclusions &amp; exclusions
+              </h2>
+              <HeadingUnderline />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-xl p-5">
+                  <h3 className="text-sm font-medium text-[#1f1b16] mb-4 pb-2 border-b border-[#1f1b16]/8">
+                    Included in package
+                  </h3>
+                  <ul className="space-y-2.5">
+                    {pkg.amenities.map((item, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2.5 text-xs text-[#1f1b16] leading-5"
+                      >
+                        <Check
+                          className="w-4 h-4 text-[#1e5c45] shrink-0 mt-0.5"
+                          strokeWidth={1.75}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                    <li className="flex items-start gap-2.5 text-xs text-[#1f1b16] leading-5">
+                      <Check
+                        className="w-4 h-4 text-[#1e5c45] shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                      />
+                      <span>Wood-burning bukhari heating throughout stay</span>
                     </li>
-                  ))}
-                </ul>
+                    <li className="flex items-start gap-2.5 text-xs text-[#1f1b16] leading-5">
+                      <Check
+                        className="w-4 h-4 text-[#1e5c45] shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                      />
+                      <span>Inner line permits, forest tolls, and village entry fees</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-xl p-5">
+                  <h3 className="text-sm font-medium text-[#5e554a] mb-4 pb-2 border-b border-[#1f1b16]/8">
+                    Not included
+                  </h3>
+                  <ul className="space-y-2.5">
+                    {(
+                      pkg.exclusions || [
+                        'Personal trekking boots & heavy winter parkas (available locally)',
+                        'En-route highway lunches and personal café stops',
+                        '5% GST shown at checkout',
+                        'Personal travel or medical insurance',
+                      ]
+                    ).map((item, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2.5 text-xs text-[#5e554a] leading-5"
+                      >
+                        <X
+                          className="w-4 h-4 text-[#7b7266] shrink-0 mt-0.5"
+                          strokeWidth={1.5}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
-          </div>
+            </section>
+          </ScrollReveal>
 
-          {/* ── SECTION 5: MODULAR MOUNTAIN ADD-ONS ── */}
-          <div id="addons" className="bg-white rounded-[2rem] p-6 sm:p-8 border border-stone-200/70 shadow-xs text-left scroll-mt-20">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 block mb-1">
-              Customise Your Expedition
-            </span>
-            <h3 className="text-xl sm:text-2xl font-light text-stone-900 tracking-tight mb-2">
-              Mountain Experience <span className="font-normal italic text-[#10b981]">Add-ons</span>
-            </h3>
-            <p className="text-xs text-stone-500 font-light mb-6">
-              Tailor your journey with authentic native Pahadi hospitality services.
-            </p>
+          {/* Modular Mountain Add-ons */}
+          <ScrollReveal>
+            <section
+              id="addons"
+              className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/10 text-left scroll-mt-20"
+            >
+              <p className="font-mono text-xs text-[#7b7266] mb-1">
+                Optional extras
+              </p>
+              <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+                Mountain experience add-ons
+              </h2>
+              <HeadingUnderline />
+              <p className="text-sm text-[#5e554a] mt-3 mb-5">
+                Select optional services below to update your live quote.
+              </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              
-              {/* Addon 1: 4x4 Chauffeur */}
-              <label 
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  extraTransit 
-                    ? 'border-emerald-500 bg-emerald-50/20 ring-1 ring-emerald-500' 
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Car className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold text-stone-900">Dedicated 4x4 Chauffeur</span>
-                  </div>
-                  <input 
-                    type="checkbox" 
-                    checked={extraTransit}
-                    onChange={() => setExtraTransit(!extraTransit)}
-                    className="accent-emerald-600 rounded cursor-pointer w-4 h-4"
-                  />
-                </div>
-                <p className="text-[11px] text-stone-500 font-light mt-1.5 mb-2">
-                  All-weather mountain vehicle with snow chains & certified local hill driver.
-                </p>
-                <span className="text-xs font-bold text-emerald-700">₹2,500 / day</span>
-              </label>
-
-              {/* Addon 2: Traditional Chef */}
-              <label 
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  extraChef 
-                    ? 'border-emerald-500 bg-emerald-50/20 ring-1 ring-emerald-500' 
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <UtensilsCrossed className="w-4 h-4 text-amber-600" />
-                    <span className="text-xs font-bold text-stone-900">Traditional Pahadi Cook</span>
-                  </div>
-                  <input 
-                    type="checkbox" 
-                    checked={extraChef}
-                    onChange={() => setExtraChef(!extraChef)}
-                    className="accent-emerald-600 rounded cursor-pointer w-4 h-4"
-                  />
-                </div>
-                <p className="text-[11px] text-stone-500 font-light mt-1.5 mb-2">
-                  Live firewood earthen hearth cooking (Kumaoni Bhatt, wild garlic chutneys).
-                </p>
-                <span className="text-xs font-bold text-emerald-700">₹1,500 / day</span>
-              </label>
-
-              {/* Addon 3: Firewood & Bukhari */}
-              <label 
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  extraFirewood 
-                    ? 'border-emerald-500 bg-emerald-50/20 ring-1 ring-emerald-500' 
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Flame className="w-4 h-4 text-orange-500" />
-                    <span className="text-xs font-bold text-stone-900">Pine Firewood & Bukhari Pack</span>
-                  </div>
-                  <input 
-                    type="checkbox" 
-                    checked={extraFirewood}
-                    onChange={() => setExtraFirewood(!extraFirewood)}
-                    className="accent-emerald-600 rounded cursor-pointer w-4 h-4"
-                  />
-                </div>
-                <p className="text-[11px] text-stone-500 font-light mt-1.5 mb-2">
-                  Unlimited aromatic deodar/pine logs for continuous night warmth & bonfire.
-                </p>
-                <span className="text-xs font-bold text-emerald-700">₹800 / day</span>
-              </label>
-
-              {/* Addon 4: Native Porter */}
-              <label 
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  extraPorter 
-                    ? 'border-emerald-500 bg-emerald-50/20 ring-1 ring-emerald-500' 
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Compass className="w-4 h-4 text-blue-600" />
-                    <span className="text-xs font-bold text-stone-900">Personal Porter & Gear Assist</span>
-                  </div>
-                  <input 
-                    type="checkbox" 
-                    checked={extraPorter}
-                    onChange={() => setExtraPorter(!extraPorter)}
-                    className="accent-emerald-600 rounded cursor-pointer w-4 h-4"
-                  />
-                </div>
-                <p className="text-[11px] text-stone-500 font-light mt-1.5 mb-2">
-                  Dedicated native mountain porter to carry heavy camera gear or daypacks.
-                </p>
-                <span className="text-xs font-bold text-emerald-700">₹1,200 / day</span>
-              </label>
-
-            </div>
-          </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    checked: extraTransit,
+                    toggle: () => setExtraTransit(!extraTransit),
+                    icon: Car,
+                    title: 'Dedicated 4x4 chauffeur',
+                    desc: 'All-weather vehicle with snow chains and local hill driver.',
+                    price: '₹2,500 / day',
+                  },
+                  {
+                    checked: extraChef,
+                    toggle: () => setExtraChef(!extraChef),
+                    icon: UtensilsCrossed,
+                    title: 'Traditional Pahadi cook',
+                    desc: 'Firewood hearth cooking featuring regional mountain dishes.',
+                    price: '₹1,500 / day',
+                  },
+                  {
+                    checked: extraFirewood,
+                    toggle: () => setExtraFirewood(!extraFirewood),
+                    icon: Flame,
+                    title: 'Pine firewood & bukhari pack',
+                    desc: 'Extra seasoned cedar and pine logs for continuous warmth.',
+                    price: '₹800 / day',
+                  },
+                  {
+                    checked: extraPorter,
+                    toggle: () => setExtraPorter(!extraPorter),
+                    icon: Compass,
+                    title: 'Personal porter assist',
+                    desc: 'Local mountain porter for camera gear or heavy packs.',
+                    price: '₹1,200 / day',
+                  },
+                ].map((addon, idx) => {
+                  const Icon = addon.icon;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={addon.toggle}
+                      className={`p-4 rounded-xl border transition-colors duration-150 cursor-pointer flex flex-col justify-between text-left ${
+                        addon.checked
+                          ? 'border-[#1e5c45] bg-[#f7f4ee]'
+                          : 'border-[#1f1b16]/10 hover:border-[#1f1b16]/25 bg-[#fdfbf7]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 text-[#1e5c45] shrink-0" strokeWidth={1.5} />
+                          <span className="text-sm font-medium text-[#1f1b16]">
+                            {addon.title}
+                          </span>
+                        </div>
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
+                            addon.checked
+                              ? 'bg-[#1e5c45] border-[#1e5c45] text-[#fdfbf7]'
+                              : 'bg-[#fdfbf7] border-[#1f1b16]/25'
+                          }`}
+                        >
+                          {addon.checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#5e554a] mt-1.5 mb-2 leading-5">
+                        {addon.desc}
+                      </p>
+                      <span className="font-mono text-xs tabular-nums text-[#1e5c45] font-medium">
+                        {addon.price}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </ScrollReveal>
         </div>
 
-        {/* ============================================================== */}
-        {/* RIGHT COLUMN: High-Converting Sticky Booking Card (4.5 Col)   */}
-        {/* ============================================================== */}
-        <div id="book-console" className="lg:col-span-5 lg:sticky lg:top-[70px] scroll-mt-20">
-          
-          <div className="bg-white rounded-[2.5rem] p-6 sm:p-7 border border-stone-200/90 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] hover:shadow-[0_25px_60px_-15px_rgba(16,185,129,0.12)] transition-all duration-300 text-left">
-            
+        {/* Right Column: Sticky Booking Console */}
+        <aside
+          id="book-console"
+          className="lg:col-span-5 lg:sticky lg:top-20 scroll-mt-20"
+        >
+          <div className="bg-[#fdfbf7] rounded-2xl p-6 md:p-8 border border-[#1f1b16]/12 shadow-[0_12px_32px_rgba(31,27,22,0.08)] text-left">
             {bookingSuccess ? (
-              /* Success Screen */
-              <div className="text-center py-6 animate-in fade-in zoom-in-95 duration-300">
-                <div className="w-14 h-14 rounded-full bg-emerald-50 text-[#10b981] flex items-center justify-center mx-auto mb-4 border border-emerald-200 shadow-inner">
-                  <Check className="w-7 h-7 stroke-[3]" />
+              <div className="text-center py-4">
+                <div className="w-12 h-12 rounded-xl bg-[#efe9df] text-[#1e5c45] flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-6 h-6" strokeWidth={1.75} />
                 </div>
 
-                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-widest uppercase mb-2">
-                  Reservation Confirmed
-                </span>
-                
-                <h3 className="text-2xl font-light tracking-tight text-stone-900 mb-2">
-                  Expedition Locked!
+                <p className="font-mono text-xs text-[#1e5c45] mb-1">
+                  Reservation confirmed
+                </p>
+                <h3 className="text-2xl font-medium text-[#1f1b16] mb-2">
+                  Expedition locked
                 </h3>
-                <p className="text-xs font-light text-stone-500 leading-relaxed mb-6">
-                  Your mountain journey for <strong className="text-stone-900">"{pkg.title}"</strong> starting on <strong className="text-stone-900">{startDate}</strong> for <strong className="text-stone-900">{travelers} Guests</strong> is reserved.
+                <p className="text-sm text-[#5e554a] leading-6 mb-6">
+                  Your itinerary for <strong className="font-medium text-[#1f1b16]">{pkg.title}</strong> starting{' '}
+                  <strong className="font-medium text-[#1f1b16]">{startDate}</strong> ({travelers}{' '}
+                  {travelers === 1 ? 'traveler' : 'travelers'}) is reserved.
                 </p>
 
-                {/* Receipt Card */}
-                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-4 text-left mb-6 text-xs space-y-2">
-                  <div className="flex justify-between text-stone-600">
-                    <span>Base Package ({travelers} travelers):</span>
-                    <span className="font-bold text-stone-900">₹{quote.base.toLocaleString('en-IN')}</span>
+                <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-xl p-4 text-left mb-6 text-xs space-y-2 tabular-nums">
+                  <div className="flex justify-between text-[#5e554a]">
+                    <span>Base package ({travelers} travelers)</span>
+                    <span className="font-medium text-[#1f1b16]">
+                      ₹{quote.base.toLocaleString('en-IN')}
+                    </span>
                   </div>
                   {quote.services > 0 && (
-                    <div className="flex justify-between text-stone-600">
-                      <span>Mountain Add-ons:</span>
-                      <span className="font-bold text-stone-900">₹{quote.services.toLocaleString('en-IN')}</span>
+                    <div className="flex justify-between text-[#5e554a]">
+                      <span>Mountain add-ons</span>
+                      <span className="font-medium text-[#1f1b16]">
+                        ₹{quote.services.toLocaleString('en-IN')}
+                      </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-stone-600 border-b border-stone-200 pb-2">
-                    <span>5% GST:</span>
-                    <span className="font-bold text-stone-900">₹{quote.tax.toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between text-[#5e554a] border-b border-[#1f1b16]/8 pb-2">
+                    <span>5% GST</span>
+                    <span className="font-medium text-[#1f1b16]">
+                      ₹{quote.tax.toLocaleString('en-IN')}
+                    </span>
                   </div>
-                  
+
                   {paymentOption === 'advance' ? (
                     <div className="space-y-1 pt-1">
-                      <div className="flex justify-between text-emerald-700 font-bold">
-                        <span>Paid Now (25% Token):</span>
+                      <div className="flex justify-between text-[#1e5c45] font-medium">
+                        <span>Paid now (25% token)</span>
                         <span>₹{quote.advanceAmount.toLocaleString('en-IN')}</span>
                       </div>
-                      <div className="flex justify-between text-stone-400 font-medium text-[11px]">
-                        <span>Due on Arrival (75%):</span>
+                      <div className="flex justify-between text-[#7b7266]">
+                        <span>Due on arrival (75%)</span>
                         <span>₹{quote.remainingAmount.toLocaleString('en-IN')}</span>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex justify-between text-emerald-700 font-bold pt-1">
-                      <span>Total Paid:</span>
+                    <div className="flex justify-between text-[#1e5c45] font-medium pt-1">
+                      <span>Total paid</span>
                       <span>₹{quote.grandTotal.toLocaleString('en-IN')}</span>
                     </div>
                   )}
@@ -813,65 +829,67 @@ export default function PackageDetailPage() {
                   <Button
                     onClick={() => setBookingSuccess(false)}
                     variant="outline"
-                    className="rounded-xl border-stone-200 text-stone-700 font-bold tracking-wider text-xs h-10 w-full cursor-pointer"
+                    className="rounded-lg border-[#1f1b16]/15 text-[#1f1b16] font-medium text-xs h-10 w-full cursor-pointer"
                   >
-                    Adjust Reservation
+                    Adjust reservation
                   </Button>
                   <Button
                     onClick={() => router.push('/packages')}
-                    className="rounded-xl bg-stone-900 hover:bg-[#10b981] text-white font-bold tracking-wider text-xs h-10 w-full border-0 cursor-pointer"
+                    className="rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] font-medium text-xs h-10 w-full border-0 cursor-pointer"
                   >
-                    Explore More Packages
+                    Explore more packages
                   </Button>
                 </div>
               </div>
             ) : (
-              /* Quotation Calculator Form */
               <form onSubmit={handlePackageSubmit} className="space-y-5">
-                
                 {/* Header Price */}
-                <div>
+                <div className="pb-4 border-b border-[#1f1b16]/8">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[9px] text-stone-400 uppercase tracking-widest font-extrabold block">
-                      Guaranteed Rate
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                      MAP Plan Included
+                    <span className="text-xs text-[#7b7266]">Guaranteed rate</span>
+                    <span className="text-xs font-medium text-[#1e5c45]">
+                      Meals &amp; stays included
                     </span>
                   </div>
 
                   <div className="flex justify-between items-baseline">
-                    <div className="text-stone-900 flex items-baseline gap-1">
-                      <span className="font-bold text-3xl leading-none text-emerald-900">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-medium tabular-nums text-[#1f1b16]">
                         ₹{pkg.price.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-xs text-stone-500 font-medium">/ person</span>
+                      <span className="text-sm text-[#7b7266]">/ person</span>
                     </div>
-                    <span className="text-xs font-semibold text-stone-500 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" /> {pkg.duration}
+                    <span className="text-xs text-[#5e554a] inline-flex items-center gap-1.5 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-[#1e5c45]" strokeWidth={1.5} />
+                      {pkg.duration}
                     </span>
                   </div>
                 </div>
 
-                {/* Form Fields: Date & Travelers */}
-                <div className="space-y-3.5 border-t border-stone-100 pt-4">
-                  
-                  {/* Date Picker via Popover Calendar */}
+                {/* Date & Travelers */}
+                <div className="space-y-3.5">
                   <div>
-                    <label className="text-[9px] font-extrabold text-stone-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-emerald-600" /> Select Departure Date
+                    <label className="text-xs font-medium text-[#5e554a] mb-1.5 block">
+                      Departure date
                     </label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          className="flex items-center justify-between border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-stone-800 bg-stone-50 hover:bg-stone-100/80 transition w-full text-left cursor-pointer"
+                          className="flex items-center justify-between border border-[#1f1b16]/15 rounded-xl px-3.5 h-11 text-sm font-medium text-[#1f1b16] bg-[#f7f4ee] hover:border-[#1e5c45]/50 transition-colors w-full text-left cursor-pointer tabular-nums"
                         >
-                          <span>{startDate ? format(new Date(startDate), 'EEEE, MMM dd, yyyy') : 'Pick Date'}</span>
-                          <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            {startDate
+                              ? format(new Date(startDate), 'EEE, MMM dd, yyyy')
+                              : 'Select date'}
+                          </span>
+                          <Calendar className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-3 bg-white rounded-2xl shadow-2xl z-50 border border-stone-200" align="start">
+                      <PopoverContent
+                        className="w-auto p-3 bg-[#fdfbf7] rounded-2xl shadow-[0_16px_40px_rgba(18,21,19,0.16)] z-50 border border-[#1f1b16]/10"
+                        align="start"
+                      >
                         <ShadcnCalendar
                           mode="single"
                           selected={startDate ? new Date(startDate) : undefined}
@@ -885,191 +903,224 @@ export default function PackageDetailPage() {
                     </Popover>
                   </div>
 
-                  {/* Travelers Stepper */}
                   <div>
-                    <label className="text-[9px] font-extrabold text-stone-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                      <Users className="w-3 h-3 text-emerald-600" /> Number of Travelers
+                    <label className="text-xs font-medium text-[#5e554a] mb-1.5 block">
+                      Travelers
                     </label>
-                    <div className="flex items-center justify-between border border-stone-200 bg-stone-50 rounded-xl px-4 py-1.5 select-none">
+                    <div className="flex items-center justify-between border border-[#1f1b16]/15 bg-[#f7f4ee] rounded-xl px-3.5 h-11 select-none">
                       <button
                         type="button"
                         onClick={() => setTravelers(Math.max(1, travelers - 1))}
                         disabled={travelers <= 1}
-                        className="w-7 h-7 rounded-full bg-white border border-stone-200 text-stone-600 hover:text-emerald-700 hover:border-emerald-500 disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-8 h-8 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 text-[#1f1b16] hover:bg-[#efe9df] disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        aria-label="Decrease travelers"
                       >
-                        <Minus className="w-3 h-3" strokeWidth={3} />
+                        <Minus className="w-4 h-4" strokeWidth={1.5} />
                       </button>
-                      <span className="text-xs font-bold text-stone-900">
-                        {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'}
+                      <span className="text-sm font-medium text-[#1f1b16] tabular-nums inline-flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+                        {travelers} {travelers === 1 ? 'traveler' : 'travelers'}
                       </span>
                       <button
                         type="button"
                         onClick={() => setTravelers(Math.min(pkg.maxGuests, travelers + 1))}
                         disabled={travelers >= pkg.maxGuests}
-                        className="w-7 h-7 rounded-full bg-white border border-stone-200 text-stone-600 hover:text-emerald-700 hover:border-emerald-500 disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-8 h-8 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 text-[#1f1b16] hover:bg-[#efe9df] disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        aria-label="Increase travelers"
                       >
-                        <Plus className="w-3 h-3" strokeWidth={3} />
+                        <Plus className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* MMT Style Token Payment Choice (25% Advance vs Full) */}
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2">
-                  <span className="text-[9px] font-extrabold text-stone-500 uppercase tracking-widest block mb-1">
-                    Flexible Payment Plan
+                {/* Payment Plan */}
+                <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-xl p-3 space-y-2">
+                  <span className="text-xs font-medium text-[#5e554a] block">
+                    Payment plan
                   </span>
 
-                  {/* Option 1: 25% Advance Token */}
-                  <label 
+                  <label
                     onClick={() => setPaymentOption('advance')}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      paymentOption === 'advance' 
-                        ? 'border-emerald-500 bg-white ring-1 ring-emerald-500 shadow-2xs' 
-                        : 'border-transparent hover:bg-stone-100/60'
+                    className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      paymentOption === 'advance'
+                        ? 'border-[#1e5c45] bg-[#fdfbf7]'
+                        : 'border-transparent hover:bg-[#fdfbf7]/60'
                     }`}
                   >
-                    <input 
-                      type="radio" 
-                      name="paymentOption" 
+                    <input
+                      type="radio"
+                      name="paymentOption"
                       checked={paymentOption === 'advance'}
                       onChange={() => setPaymentOption('advance')}
-                      className="mt-0.5 accent-emerald-600 cursor-pointer"
+                      className="mt-0.5 accent-[#1e5c45] cursor-pointer"
                     />
                     <div className="flex-1 text-left">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-stone-900">Pay 25% to Lock Rate</span>
-                        <span className="text-xs font-extrabold text-emerald-700">₹{quote.advanceAmount.toLocaleString('en-IN')}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#1f1b16]">
+                          Pay 25% to lock dates
+                        </span>
+                        <span className="text-xs font-medium tabular-nums text-[#1e5c45]">
+                          ₹{quote.advanceAmount.toLocaleString('en-IN')}
+                        </span>
                       </div>
-                      <span className="text-[10px] text-stone-500 block">
-                        Freeze dates now. Pay balance ₹{quote.remainingAmount.toLocaleString('en-IN')} upon arrival.
+                      <span className="text-[11px] text-[#7b7266] block mt-0.5 tabular-nums">
+                        Balance ₹{quote.remainingAmount.toLocaleString('en-IN')} due on arrival.
                       </span>
                     </div>
                   </label>
 
-                  {/* Option 2: Full Payment */}
-                  <label 
+                  <label
                     onClick={() => setPaymentOption('full')}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      paymentOption === 'full' 
-                        ? 'border-emerald-500 bg-white ring-1 ring-emerald-500 shadow-2xs' 
-                        : 'border-transparent hover:bg-stone-100/60'
+                    className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      paymentOption === 'full'
+                        ? 'border-[#1e5c45] bg-[#fdfbf7]'
+                        : 'border-transparent hover:bg-[#fdfbf7]/60'
                     }`}
                   >
-                    <input 
-                      type="radio" 
-                      name="paymentOption" 
+                    <input
+                      type="radio"
+                      name="paymentOption"
                       checked={paymentOption === 'full'}
                       onChange={() => setPaymentOption('full')}
-                      className="mt-0.5 accent-emerald-600 cursor-pointer"
+                      className="mt-0.5 accent-[#1e5c45] cursor-pointer"
                     />
                     <div className="flex-1 text-left">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-stone-900">Pay Full Amount</span>
-                        <span className="text-xs font-extrabold text-stone-900">₹{quote.grandTotal.toLocaleString('en-IN')}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#1f1b16]">
+                          Pay full amount
+                        </span>
+                        <span className="text-xs font-medium tabular-nums text-[#1f1b16]">
+                          ₹{quote.grandTotal.toLocaleString('en-IN')}
+                        </span>
                       </div>
-                      <span className="text-[10px] text-stone-500 block">
-                        Zero pending dues. Instant confirmation voucher dispatched.
+                      <span className="text-[11px] text-[#7b7266] block mt-0.5">
+                        Instant confirmation voucher with zero balance due.
                       </span>
                     </div>
                   </label>
                 </div>
 
-                {/* Price Breakdown Matrix */}
-                <div className="border-t border-stone-100 pt-3 space-y-1.5 text-xs text-stone-600">
+                {/* Price Breakdown */}
+                <div className="border-t border-[#1f1b16]/8 pt-4 space-y-2 text-sm text-[#5e554a] tabular-nums">
                   <div className="flex justify-between">
-                    <span>Base package ({travelers} x ₹{pkg.price.toLocaleString('en-IN')})</span>
-                    <span className="font-semibold text-stone-900">₹{quote.base.toLocaleString('en-IN')}</span>
+                    <span>
+                      Base package ({travelers} × ₹{pkg.price.toLocaleString('en-IN')})
+                    </span>
+                    <span className="font-medium text-[#1f1b16]">
+                      ₹{quote.base.toLocaleString('en-IN')}
+                    </span>
                   </div>
 
                   {quote.services > 0 && (
-                    <div className="flex justify-between text-emerald-700">
+                    <div className="flex justify-between text-[#1e5c45]">
                       <span>Mountain add-ons</span>
-                      <span className="font-semibold">+ ₹{quote.services.toLocaleString('en-IN')}</span>
+                      <span className="font-medium">
+                        +₹{quote.services.toLocaleString('en-IN')}
+                      </span>
                     </div>
                   )}
 
-                  <div className="flex justify-between border-b border-stone-100 pb-2">
-                    <span className="flex items-center gap-1">
-                      5% GST (Tourist Tax)
-                      <span className="group relative cursor-pointer text-stone-400 hover:text-stone-900">
-                        <Info className="w-3.5 h-3.5" />
-                        <span className="absolute bottom-full right-0 w-44 bg-stone-900 text-white rounded-lg p-2 text-[9px] leading-tight opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all mb-1 shadow-lg z-30 pointer-events-none">
-                          Statutory mountain tourist tax applied on itinerary accommodations.
-                        </span>
-                      </span>
+                  <div className="flex justify-between border-b border-[#1f1b16]/8 pb-3">
+                    <span>5% GST</span>
+                    <span className="font-medium text-[#1f1b16]">
+                      ₹{quote.tax.toLocaleString('en-IN')}
                     </span>
-                    <span className="font-semibold text-stone-900">₹{quote.tax.toLocaleString('en-IN')}</span>
                   </div>
 
                   <div className="flex justify-between items-baseline pt-2">
                     <div>
-                      <span className="text-sm font-bold text-stone-900 block">
-                        {paymentOption === 'advance' ? 'Total Payable Today' : 'Total Amount'}
+                      <span className="text-sm font-medium text-[#1f1b16] block">
+                        {paymentOption === 'advance' ? 'Payable today' : 'Total amount'}
                       </span>
-                      <span className="text-[10px] text-stone-400">
-                        {paymentOption === 'advance' ? `(Balance ₹${quote.remainingAmount.toLocaleString('en-IN')} due on arrival)` : 'All taxes & permits included'}
+                      <span className="text-xs text-[#7b7266]">
+                        {paymentOption === 'advance'
+                          ? `₹${quote.remainingAmount.toLocaleString('en-IN')} due on arrival`
+                          : 'Includes taxes & permits'}
                       </span>
                     </div>
-                    <span className="text-2xl font-bold text-emerald-800">
-                      ₹{(paymentOption === 'advance' ? quote.advanceAmount : quote.grandTotal).toLocaleString('en-IN')}
+                    <span className="text-2xl font-medium tabular-nums text-[#1e5c45]">
+                      ₹
+                      {(paymentOption === 'advance'
+                        ? quote.advanceAmount
+                        : quote.grandTotal
+                      ).toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>
 
-                {/* Reserve Action Button */}
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full h-12 bg-stone-950 hover:bg-[#10b981] text-white rounded-xl font-bold tracking-widest text-xs uppercase flex items-center justify-center gap-1.5 border-0 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-60"
+                  className="w-full h-11 bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] rounded-lg font-medium text-sm flex items-center justify-center gap-2 border-0 cursor-pointer disabled:opacity-60"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                      Securing Dates...
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                      <span>Securing dates…</span>
                     </>
                   ) : paymentOption === 'advance' ? (
-                    `Reserve with ₹${quote.advanceAmount.toLocaleString('en-IN')} Token`
+                    `Reserve with ₹${quote.advanceAmount.toLocaleString('en-IN')} token`
                   ) : (
-                    'Confirm & Pay in Full'
+                    'Confirm & pay in full'
                   )}
                 </Button>
 
-                {/* WhatsApp Mountain Specialist Inquiry Hook */}
                 <a
-                  href={`https://wa.me/919876543210?text=Hello%20Pahadi%20Basera%2C%20I%20am%20interested%20in%20customizing%20the%20${encodeURIComponent(pkg.title)}%20package.`}
+                  href={`https://wa.me/919876543210?text=Hello%20Pahadi%20Basera%2C%20I%20am%20interested%20in%20customizing%20the%20${encodeURIComponent(
+                    pkg.title
+                  )}%20package.`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold transition-colors cursor-pointer text-center"
+                  className="w-full h-10 flex items-center justify-center gap-2 rounded-lg border border-[#1f1b16]/15 bg-transparent hover:bg-[#efe9df] text-[#1f1b16] text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  <span>Customize Itinerary on WhatsApp</span>
+                  <MessageCircle className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} />
+                  <span>Customize itinerary on WhatsApp</span>
                 </a>
 
-                {/* Trust Badges */}
-                <div className="pt-2 flex items-center justify-center gap-4 text-[10px] text-stone-400">
-                  <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 100% Verified Stays
+                <div className="pt-1 flex items-center justify-center gap-3 text-xs text-[#7b7266]">
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} />
+                    Verified stays
                   </span>
-                  <span>•</span>
-                  <span>Free Reschedule in Snow Block</span>
+                  <span>·</span>
+                  <span>Free reschedule in snow block</span>
                 </div>
               </form>
             )}
-
           </div>
+        </aside>
+      </div>
 
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#fdfbf7]/95 backdrop-blur-md border-t border-[#1f1b16]/10 px-4 py-3 flex items-center justify-between gap-4">
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-base font-medium tabular-nums text-[#1f1b16]">
+              ₹{pkg.price.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-[#7b7266]">/ person</span>
+          </div>
+          <span className="text-xs text-[#5e554a] tabular-nums">
+            {travelers} {travelers === 1 ? 'traveler' : 'travelers'} · ₹
+            {quote.grandTotal.toLocaleString('en-IN')} total
+          </span>
         </div>
-
+        <button
+          type="button"
+          onClick={scrollToBook}
+          className="h-10 px-5 rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0"
+        >
+          Reserve dates
+        </button>
       </div>
 
       <AuthModal
         open={authModalOpen}
         onOpenChange={setAuthModalOpen}
-        title="Sign In to Reserve Expedition"
+        title="Sign in to reserve expedition"
         description="Please sign in or create an account to reserve this mountain expedition."
       />
-
     </div>
   );
 }

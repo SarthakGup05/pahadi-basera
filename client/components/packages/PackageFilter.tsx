@@ -30,11 +30,11 @@ export interface PackageFilterProps {
 }
 
 const regions = [
-  { id: 'All', name: 'All Regions', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=300&auto=format&fit=crop', description: 'Explore the entire Himalayas' },
-  { id: 'Uttarakhand', name: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1589136777351-fd6e473e09a5?q=80&w=300&auto=format&fit=crop', description: 'Land of Gods & high passes' },
-  { id: 'Himachal', name: 'Himachal Pradesh', image: 'https://images.unsplash.com/photo-1549693578-d683be217e58?q=80&w=300&auto=format&fit=crop', description: 'Pine valleys & snow-capped peaks' },
-  { id: 'Kashmir', name: 'Jammu & Kashmir', image: 'https://images.unsplash.com/photo-1566228015668-4c45dbc4e2f5?q=80&w=300&auto=format&fit=crop', description: 'Alpine meadows & mirror lakes' },
-  { id: 'Sikkim', name: 'Sikkim', image: 'https://images.unsplash.com/photo-1589556264800-08ae9e129a8c?q=80&w=300&auto=format&fit=crop', description: 'Sacred monasteries & valleys' }
+  { id: 'All', name: 'All regions', image: '/images/hero-himalayas.jpg', description: 'Explore all Himalayan valleys' },
+  { id: 'Uttarakhand', name: 'Uttarakhand', image: '/images/regions/munsiyari.jpg', description: 'High passes & stone retreats' },
+  { id: 'Himachal', name: 'Himachal', image: '/images/regions/chopta.jpg', description: 'Pine valleys & cedar ridges' },
+  { id: 'Kashmir', name: 'Kashmir', image: '/images/regions/auli.jpg', description: 'Alpine meadows & lakes' },
+  { id: 'Sikkim', name: 'Sikkim', image: '/images/regions/kausani.jpg', description: 'Monasteries & tea hills' }
 ];
 
 const durations = [
@@ -185,51 +185,54 @@ export default function PackageFilter({
     if (!isMobileModalOpen || !mounted) return null;
     
     return createPortal(
-      <div className="fixed inset-0 z-[99999] bg-stone-50 md:hidden flex flex-col animate-in slide-in-from-bottom duration-300 ease-out font-sans">
+      <div className="fixed inset-0 z-[99999] bg-[#f7f4ee] md:hidden flex flex-col animate-in slide-in-from-bottom duration-200 ease-out font-sans text-[#1f1b16]">
         
-        {/* Header Capsule */}
-        <div className="flex-none flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] bg-white border-b border-stone-200 shadow-sm relative z-20">
+        {/* Header */}
+        <div className="flex-none flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] bg-[#fdfbf7] border-b border-[#1f1b16]/10 relative z-20">
           <button 
+            type="button"
             onClick={() => setIsMobileModalOpen(false)} 
-            className="p-2 -ml-2 text-stone-900 bg-stone-100 rounded-full cursor-pointer hover:bg-stone-200 transition-colors border-0"
+            className="p-2 -ml-1 text-[#1f1b16] bg-[#efe9df] rounded-[8px] cursor-pointer hover:bg-[#e5ddd0] transition-colors border-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
-          <span className="font-bold text-sm tracking-widest uppercase text-stone-800">Filter Journeys</span>
+          <span className="font-medium text-sm text-[#1f1b16]">Filter journeys</span>
           <button 
+            type="button"
             onClick={clearAllFilters} 
-            className="text-xs font-bold underline text-stone-500 cursor-pointer hover:text-[#10b981] border-0 bg-transparent"
+            className="text-xs font-medium underline text-[#5e554a] cursor-pointer hover:text-[#1e5c45] border-0 bg-transparent"
           >
-            Clear All
+            Clear all
           </button>
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-4 pb-12 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto p-4 pb-12 flex flex-col gap-4">
           
           {/* Section 1: Where to? */}
-          <div className="bg-white rounded-3xl p-5 border border-stone-200/60 shadow-sm text-left">
-            <span className="block text-[8px] font-bold text-stone-400 uppercase tracking-widest mb-1">Step 1</span>
-            <h3 className="text-base font-bold text-stone-850 mb-3 flex items-center gap-1.5">
-              <Compass className="w-4 h-4 text-[#10b981]" /> Where to?
+          <div className="bg-[#fdfbf7] rounded-2xl p-4 border border-[#1f1b16]/10 text-left">
+            <span className="block text-xs text-[#7b7266] mb-1">Step 1</span>
+            <h3 className="text-base font-medium text-[#1f1b16] mb-3 flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Where to
             </h3>
             
-            <div className="flex overflow-x-auto gap-3.5 pb-2.5 no-scrollbar scroll-smooth">
+            <div className="flex overflow-x-auto gap-3 pb-1 no-scrollbar scroll-smooth">
               {regions.map((reg) => (
                 <button
                   key={reg.id}
+                  type="button"
                   onClick={() => setSelectedRegion(reg.id)}
-                  className={`w-32 shrink-0 flex flex-col text-left rounded-2xl overflow-hidden border transition-all cursor-pointer bg-white ${
+                  className={`w-32 shrink-0 flex flex-col text-left rounded-[12px] overflow-hidden border transition-colors cursor-pointer bg-[#fdfbf7] ${
                     selectedRegion === reg.id 
-                      ? 'border-[#10b981] ring-2 ring-[#10b981]/25' 
-                      : 'border-stone-200/80 hover:border-stone-300'
+                      ? 'border-[#1e5c45] ring-2 ring-[#1e5c45]/20' 
+                      : 'border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                   }`}
                 >
-                  <div className="h-20 w-full relative overflow-hidden bg-stone-100">
+                  <div className="h-20 w-full relative overflow-hidden bg-[#efe9df]">
                     {selectedRegion === reg.id && (
-                      <div className="absolute inset-0 bg-[#10b981]/10 flex items-center justify-center z-15 backdrop-blur-[1px]">
-                        <div className="w-6 h-6 rounded-full bg-[#10b981] flex items-center justify-center shadow-sm">
-                          <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
+                      <div className="absolute inset-0 bg-[#1e5c45]/15 flex items-center justify-center z-15">
+                        <div className="w-6 h-6 rounded-full bg-[#1e5c45] flex items-center justify-center">
+                          <Check className="w-3.5 h-3.5 text-[#fdfbf7]" strokeWidth={2.5} />
                         </div>
                       </div>
                     )}
@@ -239,8 +242,8 @@ export default function PackageFilter({
                       className="w-full h-full object-cover" 
                     />
                   </div>
-                  <div className="p-3 bg-white">
-                    <span className={`block text-[11px] font-bold leading-tight ${selectedRegion === reg.id ? 'text-[#10b981]' : 'text-stone-800'}`}>
+                  <div className="p-2.5 bg-[#fdfbf7]">
+                    <span className={`block text-xs font-medium leading-tight ${selectedRegion === reg.id ? 'text-[#1e5c45]' : 'text-[#1f1b16]'}`}>
                       {reg.name}
                     </span>
                   </div>
@@ -250,54 +253,56 @@ export default function PackageFilter({
           </div>
 
           {/* Section 2: Stay Duration */}
-          <div className="bg-white rounded-3xl p-5 border border-stone-200/60 shadow-sm text-left">
-            <span className="block text-[8px] font-bold text-stone-400 uppercase tracking-widest mb-1">Step 2</span>
-            <h3 className="text-base font-bold text-stone-850 mb-3.5 flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-[#10b981]" /> How long?
+          <div className="bg-[#fdfbf7] rounded-2xl p-4 border border-[#1f1b16]/10 text-left">
+            <span className="block text-xs text-[#7b7266] mb-1">Step 2</span>
+            <h3 className="text-base font-medium text-[#1f1b16] mb-3 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Duration
             </h3>
             
             <div className="grid grid-cols-2 gap-2.5">
               {durations.map((dur) => (
                 <button
                   key={dur.id}
+                  type="button"
                   onClick={() => setSelectedDuration(dur.id)}
-                  className={`flex flex-col p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                  className={`flex flex-col p-3 rounded-[10px] border text-left transition-colors cursor-pointer ${
                     selectedDuration === dur.id 
-                      ? 'border-[#10b981] bg-emerald-50/20 text-[#10b981]' 
-                      : 'border-stone-200/80 bg-white text-stone-700 hover:bg-stone-50'
+                      ? 'border-[#1e5c45] bg-[#efe9df]/60 text-[#1e5c45]' 
+                      : 'border-[#1f1b16]/10 bg-[#fdfbf7] text-[#1f1b16] hover:bg-[#f7f4ee]'
                   }`}
                 >
-                  <span className={`text-[11px] font-bold ${selectedDuration === dur.id ? 'text-[#10b981]' : 'text-stone-800'}`}>
+                  <span className={`text-sm font-medium ${selectedDuration === dur.id ? 'text-[#1e5c45]' : 'text-[#1f1b16]'}`}>
                     {dur.name}
                   </span>
-                  <span className="text-[9px] text-stone-400 mt-0.5">{dur.desc}</span>
+                  <span className="text-xs text-[#7b7266] mt-0.5">{dur.desc}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Section 3: Travelers Count */}
-          <div className="bg-white rounded-3xl p-5 border border-stone-200/60 shadow-sm text-left">
-            <span className="block text-[8px] font-bold text-stone-400 uppercase tracking-widest mb-1">Step 3</span>
-            <h3 className="text-base font-bold text-stone-850 mb-4 flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-[#10b981]" /> Who is coming?
+          <div className="bg-[#fdfbf7] rounded-2xl p-4 border border-[#1f1b16]/10 text-left">
+            <span className="block text-xs text-[#7b7266] mb-1">Step 3</span>
+            <h3 className="text-base font-medium text-[#1f1b16] mb-3 flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Travellers
             </h3>
             {renderGuestsCounter()}
           </div>
 
           {/* Section 4: Advanced Vibe & Difficulty Filters */}
-          <div className="bg-white rounded-3xl p-5 border border-stone-200/60 shadow-sm text-left space-y-4">
+          <div className="bg-[#fdfbf7] rounded-2xl p-4 border border-[#1f1b16]/10 text-left space-y-4">
             <div className="flex flex-col gap-2">
-              <span className="block text-[8px] font-bold text-stone-400 uppercase tracking-widest">Adventure Vibe</span>
+              <span className="block text-xs text-[#7b7266]">Adventure vibe</span>
               <div className="flex flex-wrap gap-1.5">
                 {vibes.map((vb) => (
                   <button
                     key={vb.id}
+                    type="button"
                     onClick={() => setSelectedVibe(vb.id)}
-                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer border ${
                       selectedVibe === vb.id
-                        ? 'bg-stone-900 text-white border-stone-900 shadow-sm'
-                        : 'bg-white text-stone-500 border-stone-200/80 hover:border-stone-300'
+                        ? 'bg-[#1f1b16] text-[#fdfbf7] border-[#1f1b16]'
+                        : 'bg-[#f7f4ee] text-[#5e554a] border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                     }`}
                   >
                     {vb.name}
@@ -306,19 +311,20 @@ export default function PackageFilter({
               </div>
             </div>
 
-            <div className="w-full h-px bg-stone-100" />
+            <div className="w-full h-px bg-[#1f1b16]/8" />
 
             <div className="flex flex-col gap-2">
-              <span className="block text-[8px] font-bold text-stone-400 uppercase tracking-widest">Difficulty Level</span>
+              <span className="block text-xs text-[#7b7266]">Difficulty level</span>
               <div className="flex flex-wrap gap-1.5">
                 {difficulties.map((diff) => (
                   <button
                     key={diff.id}
+                    type="button"
                     onClick={() => setSelectedDifficulty(diff.id)}
-                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer border ${
                       selectedDifficulty === diff.id
-                        ? 'bg-[#10b981] text-white border-[#10b981] shadow-sm'
-                        : 'bg-white text-stone-500 border-stone-200/80 hover:border-stone-300'
+                        ? 'bg-[#1e5c45] text-[#fdfbf7] border-[#1e5c45]'
+                        : 'bg-[#f7f4ee] text-[#5e554a] border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                     }`}
                   >
                     {diff.name}
@@ -331,13 +337,14 @@ export default function PackageFilter({
         </div>
 
         {/* Fixed Footer Search Action */}
-        <div className="flex-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white border-t border-stone-200 shadow-[0_-8px_20px_rgba(0,0,0,0.04)] relative z-20">
+        <div className="flex-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#fdfbf7] border-t border-[#1f1b16]/10 relative z-20">
           <Button
+            type="button"
             onClick={() => setIsMobileModalOpen(false)}
-            className="w-full h-12 bg-stone-950 hover:bg-[#10b981] text-white rounded-xl font-bold tracking-widest text-xs uppercase flex items-center justify-center gap-1.5 border-0 shadow-lg hover:shadow-[0_8px_25px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
+            className="w-full h-11 bg-[#1e5c45] hover:bg-[#174836] text-[#fdfbf7] rounded-[10px] font-medium text-sm flex items-center justify-center gap-2 border-0 transition-colors cursor-pointer"
           >
-            <Search className="w-4 h-4 text-white" strokeWidth={2.5} />
-            Search Expeditions
+            <Search className="w-4 h-4" strokeWidth={1.75} />
+            Show expeditions
           </Button>
         </div>
 
@@ -347,138 +354,136 @@ export default function PackageFilter({
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto z-40 relative font-sans px-4">
+    <div className="w-full z-40 relative font-sans">
       
       {/* 1. MOBILE TRIGGER BUTTON (Visible only < md) */}
       <div className="md:hidden">
         <button 
+          type="button"
           onClick={() => setIsMobileModalOpen(true)}
-          className="w-full bg-white border border-stone-200/80 shadow-md rounded-full p-3.5 flex items-center gap-3 hover:bg-stone-50 transition-all active:scale-[0.98] cursor-pointer"
+          className="w-full bg-[#fdfbf7] border border-[#1f1b16]/12 shadow-[0_8px_24px_rgba(18,21,19,0.2)] rounded-2xl p-3 flex items-center gap-3 hover:bg-[#f7f4ee] transition-colors duration-150 cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-full bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
-            <Search className="w-4.5 h-4.5 text-[#10b981]" strokeWidth={2.5} />
+          <div className="w-10 h-10 rounded-[10px] bg-[#1e5c45] flex items-center justify-center shrink-0 text-[#fdfbf7]">
+            <Search className="w-4 h-4" strokeWidth={2} />
           </div>
-          <div className="flex flex-col text-left flex-1 overflow-hidden">
-            <span className="text-[11px] font-bold text-stone-400 uppercase tracking-widest mb-0.5">Where to?</span>
-            <span className="text-xs font-semibold text-stone-900 truncate flex items-center gap-1.5">
-              {selectedRegion === 'All' ? 'Himalayan Regions' : getRegionName(selectedRegion)}
-              <span className="w-1 h-1 rounded-full bg-stone-300" />
-              {getDurationName(selectedDuration)}
+          <div className="flex flex-col text-left flex-1 min-w-0">
+            <span className="text-xs text-[#7b7266]">Filter expeditions</span>
+            <span className="text-sm font-medium text-[#1f1b16] truncate">
+              {selectedRegion === 'All' ? 'All regions' : getRegionName(selectedRegion)} · {getDurationName(selectedDuration)}
             </span>
           </div>
           
-          <div className="flex items-center shrink-0 gap-2 mr-1">
-            <span className="text-[9px] font-bold tracking-widest text-stone-400 bg-stone-100 rounded-md px-2 py-1 uppercase">
-              {selectedGuests} {selectedGuests === 1 ? 'Guest' : 'Guests'}
+          <div className="flex items-center shrink-0 gap-2">
+            <span className="text-xs font-medium text-[#5e554a] bg-[#efe9df] rounded-[6px] px-2.5 py-1 tabular-nums">
+              {selectedGuests} {selectedGuests === 1 ? 'guest' : 'guests'}
             </span>
-            {hasActiveFilters && (
-              <div className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
-            )}
           </div>
         </button>
       </div>
 
-      {/* 2. DESKTOP SEARCH BAR (Visible only md+) */}
+      {/* 2. DESKTOP & TABLET SEARCH BAR (Visible md+) */}
       <div ref={filterRef} className="hidden md:block relative">
-        <div className="bg-white rounded-full border border-stone-200/80 shadow-[0_12px_35px_-10px_rgba(0,0,0,0.05)] hover:shadow-[0_15px_45px_-10px_rgba(16,185,129,0.1)] p-2 pl-6 flex flex-row items-center justify-between transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] relative z-20">
+        <div className="bg-[#fdfbf7] rounded-2xl border border-[#1f1b16]/12 shadow-[0_12px_32px_rgba(18,21,19,0.28)] p-2 grid grid-cols-[1.2fr_1fr_0.9fr_1.1fr_auto] items-center gap-1 relative z-20">
           
           {/* Column 1: Where */}
           <button 
+            type="button"
             onClick={() => handleDropdownToggle('region')} 
-            className={`flex-[1.2] text-left py-2 px-5 rounded-full transition-all hover:bg-stone-50 cursor-pointer ${
-              activeDropdown === 'region' ? 'bg-stone-50 shadow-inner' : ''
+            className={`min-w-0 text-left py-2 px-4 rounded-[12px] transition-colors duration-150 hover:bg-[#efe9df]/70 cursor-pointer ${
+              activeDropdown === 'region' ? 'bg-[#efe9df]' : ''
             }`}
           >
-            <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest mb-0.5">Where</span>
-            <span className="block text-xs sm:text-sm font-semibold text-stone-900 truncate">
-              {selectedRegion === 'All' ? 'Search Destinations' : getRegionName(selectedRegion)}
+            <span className="block text-xs text-[#7b7266]">Where</span>
+            <span className="block text-sm font-medium text-[#1f1b16] truncate">
+              {selectedRegion === 'All' ? 'All regions' : getRegionName(selectedRegion)}
             </span>
           </button>
 
-          <div className="w-px h-8 bg-stone-150 shrink-0" />
-
-          {/* Column 2: When */}
+          {/* Column 2: Duration */}
           <button 
+            type="button"
             onClick={() => handleDropdownToggle('duration')} 
-            className={`flex-1 text-left py-2 px-5 rounded-full transition-all hover:bg-stone-50 cursor-pointer ${
-              activeDropdown === 'duration' ? 'bg-stone-50 shadow-inner' : ''
+            className={`min-w-0 text-left py-2 px-4 rounded-[12px] transition-colors duration-150 hover:bg-[#efe9df]/70 cursor-pointer border-l border-[#1f1b16]/8 ${
+              activeDropdown === 'duration' ? 'bg-[#efe9df]' : ''
             }`}
           >
-            <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest mb-0.5">When</span>
-            <span className="block text-xs sm:text-sm font-semibold text-stone-900 truncate">
-              {selectedDuration === 'Any' ? 'Flexible Dates' : getDurationName(selectedDuration)}
+            <span className="block text-xs text-[#7b7266]">Duration</span>
+            <span className="block text-sm font-medium text-[#1f1b16] truncate">
+              {selectedDuration === 'Any' ? 'Any duration' : getDurationName(selectedDuration)}
             </span>
           </button>
 
-          <div className="w-px h-8 bg-stone-150 shrink-0" />
-
-          {/* Column 3: Who */}
+          {/* Column 3: Travellers */}
           <button 
+            type="button"
             onClick={() => handleDropdownToggle('guests')} 
-            className={`flex-1 text-left py-2 px-5 rounded-full transition-all hover:bg-stone-50 cursor-pointer ${
-              activeDropdown === 'guests' ? 'bg-stone-50 shadow-inner' : ''
+            className={`min-w-0 text-left py-2 px-4 rounded-[12px] transition-colors duration-150 hover:bg-[#efe9df]/70 cursor-pointer border-l border-[#1f1b16]/8 ${
+              activeDropdown === 'guests' ? 'bg-[#efe9df]' : ''
             }`}
           >
-            <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest mb-0.5">Who</span>
-            <span className="block text-xs sm:text-sm font-semibold text-stone-900 truncate">
-              {selectedGuests} {selectedGuests === 1 ? 'Traveler' : 'Travelers'}
+            <span className="block text-xs text-[#7b7266]">Travellers</span>
+            <span className="block text-sm font-medium text-[#1f1b16] truncate tabular-nums">
+              {selectedGuests} {selectedGuests === 1 ? 'guest' : 'guests'}
             </span>
           </button>
-
-          <div className="w-px h-8 bg-stone-150 shrink-0" />
 
           {/* Column 4: Vibe & Level */}
           <button 
+            type="button"
             onClick={() => handleDropdownToggle('more')} 
-            className={`flex-[1.1] text-left py-2 px-5 rounded-full transition-all hover:bg-stone-50 cursor-pointer ${
-              activeDropdown === 'more' ? 'bg-stone-50 shadow-inner' : ''
+            className={`min-w-0 text-left py-2 px-4 rounded-[12px] transition-colors duration-150 hover:bg-[#efe9df]/70 cursor-pointer border-l border-[#1f1b16]/8 ${
+              activeDropdown === 'more' ? 'bg-[#efe9df]' : ''
             }`}
           >
-            <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest mb-0.5">Vibe & Level</span>
-            <span className="block text-xs sm:text-sm font-semibold text-stone-900 truncate">
-              {selectedVibe !== 'All' || selectedDifficulty !== 'All' ? 'Active Filters' : 'Select Vibes/Difficulty'}
+            <span className="block text-xs text-[#7b7266]">Vibe &amp; level</span>
+            <span className="block text-sm font-medium text-[#1f1b16] truncate">
+              {selectedVibe !== 'All' || selectedDifficulty !== 'All' ? 'Filters active' : 'All vibes & levels'}
             </span>
           </button>
 
-          <div className="flex items-center gap-2 pl-2">
+          <div className="flex items-center gap-2 pl-2 shrink-0">
             {hasActiveFilters && (
               <button 
+                type="button"
                 onClick={clearAllFilters} 
-                className="p-2 text-stone-400 hover:text-stone-750 hover:bg-stone-100 rounded-full transition-colors cursor-pointer border-0 bg-transparent"
+                className="p-2 text-[#7b7266] hover:text-[#1f1b16] hover:bg-[#efe9df] rounded-[8px] transition-colors duration-150 cursor-pointer border-0 bg-transparent"
                 title="Clear all active filters"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             )}
             <button
+              type="button"
               onClick={() => setActiveDropdown(null)}
-              className="w-11 sm:w-12 h-11 sm:h-12 rounded-full bg-[#10b981] hover:bg-[#0e9f6e] text-white flex items-center justify-center transition-all duration-500 hover:scale-105 active:scale-95 shadow-[0_4px_12px_rgba(16,185,129,0.3)] border-0 cursor-pointer"
+              className="h-11 px-4 rounded-[12px] bg-[#1e5c45] hover:bg-[#174836] text-[#fdfbf7] text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150 border-0 cursor-pointer"
             >
-              <Search className="w-4.5 h-4.5" strokeWidth={2.5} />
+              <Search className="w-4 h-4" strokeWidth={1.75} />
+              <span className="hidden lg:inline">Search</span>
             </button>
           </div>
         </div>
 
         {/* --- DESKTOP POPOVERS --- */}
         {activeDropdown === 'region' && (
-          <div className="absolute top-[110%] left-0 w-[600px] bg-white/98 backdrop-blur-2xl border border-stone-200/80 rounded-[2rem] p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left">
-            <h3 className="text-xs font-bold text-stone-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#10b981]" /> Select Region
+          <div className="absolute top-[calc(100%+8px)] left-0 w-[min(580px,calc(100vw-2rem))] bg-[#fdfbf7] border border-[#1f1b16]/12 rounded-2xl p-5 shadow-[0_12px_32px_rgba(31,27,22,0.14)] z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left">
+            <h3 className="text-xs font-medium text-[#7b7266] mb-3 flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Select region
             </h3>
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {regions.map((reg) => (
                 <button
                   key={reg.id}
+                  type="button"
                   onClick={() => { setSelectedRegion(reg.id); setActiveDropdown('duration'); }}
-                  className={`group flex flex-col text-left rounded-xl overflow-hidden border transition-all cursor-pointer bg-white ${
-                    selectedRegion === reg.id ? 'border-[#10b981] ring-2 ring-[#10b981]/20 shadow-sm' : 'border-stone-200/80 hover:border-stone-300'
+                  className={`group flex flex-col text-left rounded-[12px] overflow-hidden border transition-colors duration-150 cursor-pointer bg-[#fdfbf7] ${
+                    selectedRegion === reg.id ? 'border-[#1e5c45] ring-2 ring-[#1e5c45]/20' : 'border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                   }`}
                 >
-                  <div className="aspect-[4/3] w-full relative overflow-hidden bg-stone-100">
-                    <img src={reg.image} alt={reg.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  <div className="aspect-[4/3] w-full relative overflow-hidden bg-[#efe9df]">
+                    <img src={reg.image} alt={reg.name} className="w-full h-full object-cover" />
                   </div>
-                  <div className="p-2.5 bg-white">
-                    <span className={`block text-[10px] font-bold leading-tight ${selectedRegion === reg.id ? 'text-[#10b981]' : 'text-stone-800'}`}>{reg.name}</span>
+                  <div className="p-2.5">
+                    <span className={`block text-xs font-medium leading-tight ${selectedRegion === reg.id ? 'text-[#1e5c45]' : 'text-[#1f1b16]'}`}>{reg.name}</span>
                   </div>
                 </button>
               ))}
@@ -487,26 +492,27 @@ export default function PackageFilter({
         )}
 
         {activeDropdown === 'duration' && (
-          <div className="absolute top-[110%] left-[20%] w-[330px] bg-white/98 backdrop-blur-2xl border border-stone-200/80 rounded-[2rem] p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left">
-            <h3 className="text-xs font-bold text-stone-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#10b981]" /> Choose Duration
+          <div className="absolute top-[calc(100%+8px)] left-[20%] w-[min(330px,calc(100vw-2rem))] bg-[#fdfbf7] border border-[#1f1b16]/12 rounded-2xl p-5 shadow-[0_12px_32px_rgba(31,27,22,0.14)] z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left">
+            <h3 className="text-xs font-medium text-[#7b7266] mb-3 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Choose duration
             </h3>
             <div className="flex flex-col gap-2">
               {durations.map((dur) => (
                 <button
                   key={dur.id}
+                  type="button"
                   onClick={() => { setSelectedDuration(dur.id); setActiveDropdown('guests'); }}
-                  className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`flex items-center justify-between p-3 rounded-[10px] border text-left transition-colors duration-150 cursor-pointer ${
                     selectedDuration === dur.id 
-                      ? 'border-[#10b981] bg-emerald-50/20 text-[#10b981]' 
-                      : 'border-stone-100 hover:border-stone-200 bg-white text-stone-750'
+                      ? 'border-[#1e5c45] bg-[#efe9df]/60 text-[#1e5c45]' 
+                      : 'border-[#1f1b16]/8 hover:border-[#1f1b16]/20 bg-[#fdfbf7] text-[#1f1b16]'
                   }`}
                 >
                   <div>
-                    <span className={`block text-xs font-bold ${selectedDuration === dur.id ? 'text-[#10b981]' : 'text-stone-850'}`}>{dur.name}</span>
-                    <span className="block text-[9px] text-stone-400 mt-0.5">{dur.desc}</span>
+                    <span className={`block text-sm font-medium ${selectedDuration === dur.id ? 'text-[#1e5c45]' : 'text-[#1f1b16]'}`}>{dur.name}</span>
+                    <span className="block text-xs text-[#7b7266] mt-0.5">{dur.desc}</span>
                   </div>
-                  {selectedDuration === dur.id && <Check className="w-4 h-4 text-[#10b981]" strokeWidth={2.5} />}
+                  {selectedDuration === dur.id && <Check className="w-4 h-4 text-[#1e5c45]" strokeWidth={2} />}
                 </button>
               ))}
             </div>
@@ -514,9 +520,9 @@ export default function PackageFilter({
         )}
 
         {activeDropdown === 'guests' && (
-          <div className="absolute top-[110%] left-[45%] w-[330px] bg-white/98 backdrop-blur-2xl border border-stone-200/80 rounded-[2rem] p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left">
-            <h3 className="text-xs font-bold text-stone-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#10b981]" /> Travelers Count
+          <div className="absolute top-[calc(100%+8px)] left-[42%] w-[min(330px,calc(100vw-2rem))] bg-[#fdfbf7] border border-[#1f1b16]/12 rounded-2xl p-5 shadow-[0_12px_32px_rgba(31,27,22,0.14)] z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left">
+            <h3 className="text-xs font-medium text-[#7b7266] mb-3 flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Travellers count
             </h3>
             {renderGuestsCounter()}
           </div>
@@ -524,22 +530,23 @@ export default function PackageFilter({
 
         {/* Unified Vibe & Difficulty Popover (Column 4) */}
         {activeDropdown === 'more' && (
-          <div className="absolute top-[110%] right-0 w-[420px] bg-white/98 backdrop-blur-2xl border border-stone-200/80 rounded-[2rem] p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left space-y-4">
-            <h3 className="text-xs font-bold text-stone-900 uppercase tracking-widest mb-2 flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#10b981]" /> Advanced Filters
+          <div className="absolute top-[calc(100%+8px)] right-0 w-[min(400px,calc(100vw-2rem))] bg-[#fdfbf7] border border-[#1f1b16]/12 rounded-2xl p-5 shadow-[0_12px_32px_rgba(31,27,22,0.14)] z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left space-y-4">
+            <h3 className="text-xs font-medium text-[#7b7266] flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} /> Vibe &amp; difficulty
             </h3>
             
             <div className="flex flex-col gap-2">
-              <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest">Adventure Vibe</span>
+              <span className="block text-xs text-[#7b7266]">Adventure vibe</span>
               <div className="flex flex-wrap gap-1.5">
                 {vibes.map((vb) => (
                   <button
                     key={vb.id}
+                    type="button"
                     onClick={() => setSelectedVibe(vb.id)}
-                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors duration-150 cursor-pointer border ${
                       selectedVibe === vb.id
-                        ? 'bg-stone-900 text-white border-stone-900 shadow-sm'
-                        : 'bg-white text-stone-500 border-stone-200/80 hover:border-stone-300'
+                        ? 'bg-[#1f1b16] text-[#fdfbf7] border-[#1f1b16]'
+                        : 'bg-[#f7f4ee] text-[#5e554a] border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                     }`}
                   >
                     {vb.name}
@@ -548,19 +555,20 @@ export default function PackageFilter({
               </div>
             </div>
 
-            <div className="w-full h-px bg-stone-100" />
+            <div className="w-full h-px bg-[#1f1b16]/8" />
 
             <div className="flex flex-col gap-2">
-              <span className="block text-[9px] font-bold text-stone-400 uppercase tracking-widest">Difficulty Level</span>
+              <span className="block text-xs text-[#7b7266]">Difficulty level</span>
               <div className="flex flex-wrap gap-1.5">
                 {difficulties.map((diff) => (
                   <button
                     key={diff.id}
+                    type="button"
                     onClick={() => setSelectedDifficulty(diff.id)}
-                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors duration-150 cursor-pointer border ${
                       selectedDifficulty === diff.id
-                        ? 'bg-[#10b981] text-white border-[#10b981] shadow-sm'
-                        : 'bg-white text-stone-500 border-stone-200/80 hover:border-stone-300'
+                        ? 'bg-[#1e5c45] text-[#fdfbf7] border-[#1e5c45]'
+                        : 'bg-[#f7f4ee] text-[#5e554a] border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                     }`}
                   >
                     {diff.name}
