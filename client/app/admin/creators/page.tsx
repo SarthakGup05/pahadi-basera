@@ -37,10 +37,12 @@ interface PendingCreator {
   email: string;
   phoneNumber?: string;
   fullName: string;
+  creatorHandle?: string;
   bio?: string;
   avatarUrl?: string;
   socialProfile?: string;
   aadhaarNumber?: string;
+  kycDocumentUrl?: string;
   digilockerVerified?: boolean;
   kycStatus: string;
   upiId?: string;
@@ -48,14 +50,36 @@ interface PendingCreator {
   updatedAt: string;
 }
 
+interface ReferralEarningItem {
+  id: string;
+  stayAmount: number;
+  commissionRate: number;
+  commissionAmount: number;
+  guestDiscount: number;
+  status: string;
+  createdAt: string;
+  paidAt?: string | null;
+  booking?: {
+    id: string;
+    checkIn: string;
+    checkOut: string;
+    totalCost: number;
+    status: string;
+    referralCodeUsed?: string;
+    property?: { title: string; location: string } | null;
+  } | null;
+}
+
 interface OnboardedCreator {
   id: string;
   email: string;
   phoneNumber?: string;
   fullName: string;
+  creatorHandle?: string;
   bio?: string;
   avatarUrl?: string;
   socialProfile?: string;
+  kycDocumentUrl?: string;
   role: string;
   kycStatus: string;
   kycVerifiedAt?: string;
@@ -65,8 +89,19 @@ interface OnboardedCreator {
   totalEarnings: number;
   pendingBalance: number;
   createdAt: string;
+  referralEarnings?: ReferralEarningItem[];
+  referralSummary?: {
+    totalReferrals: number;
+    confirmedReferrals: number;
+    referredRevenue: number;
+    pendingPayout: number;
+    readyForPayout: number;
+    paidOut: number;
+    totalEarned: number;
+  };
   _count?: {
-    blogPosts: number;
+    authoredPosts?: number;
+    blogPosts?: number;
     referralEarnings: number;
   };
 }
@@ -104,6 +139,7 @@ export default function AdminCreatorsPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [selectedCreatorForPayout, setSelectedCreatorForPayout] = useState<OnboardedCreator | null>(null);
 
   // Load all creator data
   const loadData = async () => {
@@ -218,6 +254,41 @@ export default function AdminCreatorsPage() {
     toast.success(`Referral code ${code} copied!`);
     setTimeout(() => setCopiedCode(null), 2000);
   };
+
+  const handleMarkReferralPaid = async (earningId: string) => {
+    setProcessingId(earningId);
+    try {
+      const { data } = await api.post(`/api/admin/referrals/${earningId}/pay`);
+      toast.success(data.message || 'Referral payout marked as PAID');
+      await loadData();
+      if (selectedCreatorForPayout) {
+        setSelectedCreatorForPayout((prev) => {
+          if (!prev) return null;
+          const updatedEarnings = (prev.referralEarnings || []).map((e) =>
+            e.id === earningId ? { ...e, status: 'PAID', paidAt: new Date().toISOString() } : e
+          );
+          return { ...prev, referralEarnings: updatedEarnings };
+        });
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Failed to mark payout as paid');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const aggregateReferrals = onboardedList.reduce(
+    (acc, creator) => {
+      const s = creator.referralSummary;
+      if (!s) return acc;
+      acc.referredRevenue += s.referredRevenue;
+      acc.pendingPayout += s.pendingPayout;
+      acc.readyForPayout += s.readyForPayout;
+      acc.paidOut += s.paidOut;
+      return acc;
+    },
+    { referredRevenue: 0, pendingPayout: 0, readyForPayout: 0, paidOut: 0 }
+  );
 
   // Filtered views
   const filteredPending = pendingList.filter(p => 
@@ -458,6 +529,7 @@ export default function AdminCreatorsPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600 dark:text-stone-300">
+                          {applicant.creatorHandle && <span className="font-mono text-stone-700 dark:text-stone-200">@{applicant.creatorHandle}</span>}
                           <span>📧 {applicant.email}</span>
                           {applicant.phoneNumber && <span>📞 {applicant.phoneNumber}</span>}
                           {applicant.socialProfile && (
@@ -471,6 +543,21 @@ export default function AdminCreatorsPage() {
                             </span>
                           )}
                         </div>
+
+                        {applicant.kycDocumentUrl && (
+                          <div className="pt-1">
+                            <a
+                              href={applicant.kycDocumentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Review Uploaded KYC Document
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        )}
 
                         {applicant.bio && (
                           <p className="text-xs text-stone-600 dark:text-stone-300 font-light line-clamp-2 pt-1">
@@ -515,9 +602,36 @@ export default function AdminCreatorsPage() {
           </div>
         )}
 
-        {/* TAB 2: Onboarded Creators Directory */}
+        {/* TAB 2: Onboarded Creators & Smart Referral Payout Calculator */}
         {activeTab === 'onboarded' && (
           <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-4 rounded-2xl bg-[#fafaf7] dark:bg-[#161616] border border-stone-200 dark:border-[#262626]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Referred Stay Value</span>
+                <p className="text-lg font-extrabold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
+                  ₹{aggregateReferrals.referredRevenue.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#fafaf7] dark:bg-[#161616] border border-stone-200 dark:border-[#262626]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending (Unconfirmed)</span>
+                <p className="text-lg font-extrabold text-amber-700 mt-1 tabular-nums">
+                  ₹{aggregateReferrals.pendingPayout.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Ready for UPI Payout</span>
+                <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
+                  ₹{aggregateReferrals.readyForPayout.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#fafaf7] dark:bg-[#161616] border border-stone-200 dark:border-[#262626]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Total Paid Out</span>
+                <p className="text-lg font-extrabold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
+                  ₹{aggregateReferrals.paidOut.toLocaleString('en-IN')}
+                </p>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between text-xs text-stone-500 pb-1">
               <span>Verified Creators authorized to post dispatches and earn 8% referral rewards.</span>
               <span>{filteredOnboarded.length} active creator(s)</span>
@@ -537,10 +651,9 @@ export default function AdminCreatorsPage() {
                   <thead className="bg-[#fafaf7] dark:bg-[#161616]/80 text-stone-500 dark:text-stone-400 font-bold uppercase tracking-wider text-[10px] border-b border-stone-200 dark:border-[#262626]">
                     <tr>
                       <th className="py-3.5 px-4">Creator Identity</th>
-                      <th className="py-3.5 px-4">Referral Code</th>
-                      <th className="py-3.5 px-4">Role & Guild Tier</th>
-                      <th className="py-3.5 px-4">Dispatches</th>
-                      <th className="py-3.5 px-4">Commission</th>
+                      <th className="py-3.5 px-4">Coupon Code</th>
+                      <th className="py-3.5 px-4">Referrals &amp; Stay Value</th>
+                      <th className="py-3.5 px-4">Payout Due / Paid</th>
                       <th className="py-3.5 px-4">Payout UPI</th>
                       <th className="py-3.5 px-4 text-right">Super Admin Actions</th>
                     </tr>
@@ -548,6 +661,7 @@ export default function AdminCreatorsPage() {
                   <tbody className="divide-y divide-stone-100 dark:divide-[#262626]/60 bg-white dark:bg-[#0a0a0a]">
                     {filteredOnboarded.map((creator) => {
                       const cleanSlug = (creator.fullName || 'creator').toLowerCase().replace(/\s+/g, '-');
+                      const summary = creator.referralSummary;
                       return (
                         <tr key={creator.id} className="hover:bg-stone-50/70 dark:hover:bg-[#222222]/40 transition-colors">
                           
@@ -559,7 +673,9 @@ export default function AdminCreatorsPage() {
                               </div>
                               <div>
                                 <span className="font-bold text-stone-900 dark:text-stone-100 block">{creator.fullName}</span>
-                                <span className="text-[11px] text-stone-400">{creator.email}</span>
+                                <span className="text-[11px] text-stone-400">
+                                  {creator.creatorHandle ? `@${creator.creatorHandle} · ` : ''}{creator.email}
+                                </span>
                               </div>
                             </div>
                           </td>
@@ -580,33 +696,43 @@ export default function AdminCreatorsPage() {
                             </button>
                           </td>
 
-                          {/* Guild Role */}
-                          <td className="py-3.5 px-4">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-100 text-stone-800 border border-stone-200">
-                              <ShieldCheck className="w-3 h-3 text-[#10b981]" />
-                              {creator.role === 'BLOGGER' ? 'Verified Chronicler' : creator.role}
+                          {/* Referrals & Stay Value */}
+                          <td className="py-3.5 px-4 tabular-nums">
+                            <span className="font-bold text-stone-900 dark:text-stone-100 block">
+                              {summary?.totalReferrals ?? creator._count?.referralEarnings ?? 0} referrals
+                            </span>
+                            <span className="text-[11px] text-stone-500">
+                              ₹{(summary?.referredRevenue ?? 0).toLocaleString('en-IN')} stays
                             </span>
                           </td>
 
-                          {/* Dispatches count */}
-                          <td className="py-3.5 px-4 font-semibold text-stone-900 dark:text-stone-100">
-                            {creator._count?.blogPosts ?? 0} notes
-                          </td>
-
-                          {/* Commission Rate */}
-                          <td className="py-3.5 px-4">
-                            <span className="font-bold text-emerald-700">8%</span>
-                            <span className="text-[10px] text-stone-400 block">per homestay</span>
+                          {/* Payout Due / Paid */}
+                          <td className="py-3.5 px-4 tabular-nums">
+                            <span className="font-bold text-emerald-700 block">
+                              ₹{(summary?.readyForPayout ?? 0).toLocaleString('en-IN')} ready
+                            </span>
+                            <span className="text-[10px] text-stone-400 block">
+                              ₹{(summary?.pendingPayout ?? 0).toLocaleString('en-IN')} pending · ₹{(summary?.paidOut ?? 0).toLocaleString('en-IN')} paid
+                            </span>
                           </td>
 
                           {/* UPI ID */}
-                          <td className="py-3.5 px-4 font-mono text-stone-600">
+                          <td className="py-3.5 px-4 font-mono text-stone-600 dark:text-stone-300">
                             {creator.upiId || '—'}
                           </td>
 
                           {/* Super Admin Controls */}
                           <td className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              <Button
+                                type="button"
+                                onClick={() => setSelectedCreatorForPayout(creator)}
+                                variant="outline"
+                                className="text-[11px] h-7 px-2.5 rounded-lg font-semibold border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              >
+                                <DollarSign className="w-3 h-3 mr-1" />
+                                Payout Ledger
+                              </Button>
                               <Link
                                 href={`/community/creator/${cleanSlug}`}
                                 target="_blank"
@@ -747,6 +873,78 @@ export default function AdminCreatorsPage() {
         )}
 
       </div>
+
+      {/* Creator Referral & UPI Payout Ledger Modal */}
+      {selectedCreatorForPayout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#121212] border border-stone-200 dark:border-[#262626] rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+            <div className="px-6 py-5 border-b border-stone-100 dark:border-[#262626] flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  {selectedCreatorForPayout.fullName} — Referral &amp; Payout Ledger
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Coupon: <span className="font-mono font-bold text-emerald-700">{selectedCreatorForPayout.referralCode}</span> · UPI: <span className="font-mono">{selectedCreatorForPayout.upiId || 'Not set'}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCreatorForPayout(null)}
+                className="p-2 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-[#222222] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-3">
+              {(selectedCreatorForPayout.referralEarnings || []).length === 0 ? (
+                <div className="py-10 text-center text-xs text-stone-500 border border-dashed border-stone-200 dark:border-[#262626] rounded-2xl">
+                  No bookings have used coupon <span className="font-mono font-semibold">{selectedCreatorForPayout.referralCode}</span> yet.
+                </div>
+              ) : (
+                (selectedCreatorForPayout.referralEarnings || []).map((earning) => (
+                  <div
+                    key={earning.id}
+                    className="p-4 rounded-2xl border border-stone-200 dark:border-[#262626] bg-[#fafaf7] dark:bg-[#161616] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                        {earning.booking?.property?.title || 'Himalayan Stay'}
+                      </p>
+                      <p className="text-[11px] text-stone-500">
+                        Stay Value: ₹{earning.stayAmount.toLocaleString('en-IN')} · Commission ({Math.round(earning.commissionRate * 100)}%): <strong className="text-emerald-700">₹{earning.commissionAmount.toLocaleString('en-IN')}</strong>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                        earning.status === 'PAID'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : earning.status === 'CONFIRMED'
+                          ? 'bg-amber-100 text-amber-800'
+                          : earning.status === 'CANCELLED'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-stone-200 text-stone-700'
+                      }`}>
+                        {earning.status}
+                      </span>
+                      {(earning.status === 'CONFIRMED' || earning.status === 'PENDING') && (
+                        <Button
+                          type="button"
+                          onClick={() => handleMarkReferralPaid(earning.id)}
+                          disabled={processingId === earning.id}
+                          className="h-8 px-3 rounded-lg bg-[#1e5c45] hover:bg-[#174836] text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          {processingId === earning.id ? 'Paying...' : 'Mark Paid (UPI)'}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

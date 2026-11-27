@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { useAdminTheme } from '@/hooks/useAdminTheme';
+import { toast } from 'sonner';
 import { 
   Bell, 
   Calendar, 
@@ -21,7 +22,8 @@ import {
   X,
   CalendarDays,
   Mountain,
-  CornerDownLeft
+  CornerDownLeft,
+  Award
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
@@ -33,7 +35,7 @@ interface NotificationItem {
   id: string;
   title: string;
   desc: string;
-  type: 'booking' | 'stay' | 'package' | 'kyc' | 'system';
+  type: 'booking' | 'stay' | 'package' | 'kyc' | 'affiliate' | 'system';
   unread: boolean;
   createdAt: string;
 }
@@ -43,8 +45,10 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
   const { isDark, toggleTheme } = useAdminTheme();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'bookings'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'bookings' | 'affiliate'>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const hasInitializedNotifsRef = useRef<boolean>(false);
 
   // Global Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,6 +79,14 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
     }
   };
 
+  const getNotificationTarget = (type: string) => {
+    if (type === 'booking') return '/admin/bookings';
+    if (type === 'affiliate' || type === 'kyc') return '/admin/creators';
+    if (type === 'package') return '/admin/packages';
+    if (type === 'stay') return '/admin/properties';
+    return '/admin';
+  };
+
   // Fetch notifications from the backend
   const fetchNotifications = async () => {
     try {
@@ -82,7 +94,29 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
       if (!token) return;
 
       const { data } = await api.get('/api/notifications');
-      setNotifications(data);
+      const list: NotificationItem[] = Array.isArray(data) ? data : [];
+
+      if (hasInitializedNotifsRef.current) {
+        const freshUnread = list.filter(
+          (n) => n.unread && !seenNotifIdsRef.current.has(n.id)
+        );
+        if (freshUnread.length > 0) {
+          freshUnread.slice(0, 3).forEach((n) => {
+            toast(n.title, {
+              description: n.desc,
+              duration: 6000,
+              action: {
+                label: 'Open',
+                onClick: () => router.push(getNotificationTarget(n.type)),
+              },
+            });
+          });
+        }
+      }
+
+      list.forEach((n) => seenNotifIdsRef.current.add(n.id));
+      hasInitializedNotifsRef.current = true;
+      setNotifications(list);
     } catch (err: any) {
       if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
         window.dispatchEvent(new CustomEvent('pb:unauthorized'));
@@ -93,7 +127,7 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
+    const interval = setInterval(fetchNotifications, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -200,6 +234,12 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
             <ShieldCheck className="w-4 h-4" />
           </div>
         );
+      case 'affiliate':
+        return (
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
+            <Award className="w-4 h-4" />
+          </div>
+        );
       default:
         return (
           <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0 border border-stone-200">
@@ -220,6 +260,7 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
   const filteredNotifications = notifications.filter(n => {
     if (activeTab === 'unread') return n.unread;
     if (activeTab === 'bookings') return n.type === 'booking';
+    if (activeTab === 'affiliate') return n.type === 'affiliate' || n.type === 'kyc';
     return true;
   });
 
@@ -529,6 +570,16 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
                 >
                   Bookings
                 </button>
+                <button
+                  onClick={() => setActiveTab('affiliate')}
+                  className={`flex-1 py-1 text-center rounded-lg transition-all cursor-pointer ${
+                    activeTab === 'affiliate' 
+                      ? 'bg-white dark:bg-[#202020] text-stone-900 dark:text-stone-100 font-semibold shadow-xs' 
+                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+                  }`}
+                >
+                  Affiliate
+                </button>
               </div>
 
               {/* Notifications List */}
@@ -545,7 +596,11 @@ export default function AdminHeader({ pathname }: AdminHeaderProps) {
                   filteredNotifications.map((notif) => (
                     <div 
                       key={notif.id}
-                      onClick={() => handleMarkSingleRead(notif.id)}
+                      onClick={() => {
+                        handleMarkSingleRead(notif.id);
+                        setIsNotifOpen(false);
+                        router.push(getNotificationTarget(notif.type));
+                      }}
                       className={`p-4 flex gap-3 hover:bg-stone-50/70 dark:hover:bg-[#222222]/60 transition-colors cursor-pointer relative ${
                         notif.unread ? 'bg-stone-50/40 dark:bg-[#161616]/40' : ''
                       }`}
