@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 import { prisma } from '../db/prisma.js';
@@ -17,9 +18,19 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
       checkOut, 
       selectedServices, 
       specialRequests,
-      guestsCount = 1 
+      guestsCount = 1,
+      guestInfo,
+      referralCode,
     } = req.body;
-    const user = req.user!; // AuthRequest user
+    const authUser = req.user;
+
+    if (!authUser) {
+      const email = typeof guestInfo?.email === 'string' ? guestInfo.email.trim().toLowerCase() : '';
+      const phone = typeof guestInfo?.phone === 'string' ? guestInfo.phone.trim() : '';
+      if (!email || !phone) {
+        return res.status(400).json({ error: 'Guest email and phone number are required to submit a stay query.' });
+      }
+    }
 
     if (!propertyId && !packageId) {
       return res.status(400).json({ error: 'Either propertyId or packageId is required.' });
@@ -44,6 +55,64 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
 
     // Run interactive transaction for race-condition isolation
     const newBooking = await prisma.$transaction(async (tx) => {
+      let guestId = authUser?.userId;
+
+      if (!guestId) {
+        const normalizedEmail = String(guestInfo.email).trim().toLowerCase();
+        const normalizedPhone = String(guestInfo.phone).trim();
+        const fullName = [guestInfo.firstName, guestInfo.lastName]
+          .filter((part: unknown) => typeof part === 'string' && part.trim().length > 0)
+          .map((part: string) => part.trim())
+          .join(' ') || null;
+
+        const existingGuest = await tx.user.findFirst({
+          where: {
+            OR: [
+              { email: normalizedEmail },
+              { phoneNumber: normalizedPhone }
+            ]
+          }
+        });
+
+        if (existingGuest) {
+          guestId = existingGuest.id;
+        } else {
+          const createdGuest = await tx.user.create({
+            data: {
+              email: normalizedEmail,
+              phoneNumber: normalizedPhone,
+              fullName,
+              password: crypto.randomBytes(32).toString('hex'),
+              role: 'GUEST',
+            }
+          });
+          guestId = createdGuest.id;
+        }
+      }
+      const formattedReferralCode = typeof referralCode === 'string' && referralCode.trim().length > 0
+        ? referralCode.trim().toUpperCase()
+        : null;
+
+      let affiliateCreator: { id: string; fullName: string | null; email: string; referralCode: string | null; commissionRate: number; pendingBalance: number } | null = null;
+      if (formattedReferralCode) {
+        const foundCreator = await tx.user.findUnique({
+          where: { referralCode: formattedReferralCode },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            referralCode: true,
+            kycStatus: true,
+            commissionRate: true,
+            pendingBalance: true,
+          }
+        });
+        if (!foundCreator || foundCreator.kycStatus !== 'VERIFIED') {
+          throw new Error('INVALID_REFERRAL_CODE');
+        }
+        affiliateCreator = foundCreator;
+      }
+
       // ───────────────────────────────────────────────
       // A. PACKAGE EXPEDITION BOOKING FLOW
       // ───────────────────────────────────────────────
@@ -96,7 +165,7 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
 
         const booking = await tx.booking.create({
           data: {
-            guestId: user.userId,
+            guestId,
             packageId: pkg.id,
             checkIn: checkInDate,
             checkOut: checkOutDate,
@@ -226,14 +295,15 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         }
       }
 
-      const subtotal = baseStayCost + servicesCost;
+      const discountAmount = affiliateCreator ? Math.round(baseStayCost * 0.05) : 0;
+      const subtotal = Math.max(0, baseStayCost + servicesCost - discountAmount);
       const taxAmount = Math.round(subtotal * 0.05); // 5% VAT / GST
       const totalCost = subtotal + taxAmount + securityDeposit;
 
       // 4. Record Booking
       const booking = await tx.booking.create({
         data: {
-          guestId: user.userId,
+          guestId,
           propertyId,
           checkIn: checkInDate,
           checkOut: checkOutDate,
@@ -244,6 +314,8 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
           guestsCount: guests,
           status: 'PENDING',
           specialRequests: specialRequests || null,
+          referralCodeUsed: affiliateCreator?.referralCode || null,
+          discountAmount,
           selectedServices: {
             create: servicesDataToCreate
           }
@@ -264,11 +336,44 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         }
       });
 
+      if (affiliateCreator) {
+        const commissionRate = affiliateCreator.commissionRate || 0.08;
+        const commissionAmount = Math.round(baseStayCost * commissionRate);
+
+        await tx.referralEarning.create({
+          data: {
+            bloggerId: affiliateCreator.id,
+            bookingId: booking.id,
+            stayAmount: baseStayCost,
+            commissionRate,
+            commissionAmount,
+            guestDiscount: 0.05,
+            status: 'PENDING',
+          }
+        });
+
+        await tx.user.update({
+          where: { id: affiliateCreator.id },
+          data: {
+            pendingBalance: { increment: commissionAmount }
+          }
+        });
+
+        await tx.notification.create({
+          data: {
+            title: 'Affiliate Coupon Used on Stay Query',
+            desc: `Coupon ${affiliateCreator.referralCode} (${affiliateCreator.fullName || affiliateCreator.email}) applied on "${property.title}" — ₹${discountAmount.toLocaleString('en-IN')} guest discount & ₹${commissionAmount.toLocaleString('en-IN')} commission pending.`,
+            type: 'affiliate',
+            unread: true
+          }
+        });
+      }
+
       // In-app Notification for Platform / Host
       await tx.notification.create({
         data: {
-          title: 'New Basera Stay Reserved',
-          desc: `Reservation placed for "${property.title}" (${nights} nights) starting ${checkInDate.toLocaleDateString('en-IN')}.`,
+          title: 'New Stay Query Received',
+          desc: `Query placed for "${property.title}" (${nights} nights) starting ${checkInDate.toLocaleDateString('en-IN')}${affiliateCreator ? ` via coupon ${affiliateCreator.referralCode}` : ''}.`,
           type: 'booking',
           unread: true
         }
@@ -297,6 +402,9 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
     }
     if (error.message === 'CHECKOUT_MUST_BE_AFTER_CHECKIN') {
       return res.status(400).json({ error: 'Check-out date must be strictly after check-in date.' });
+    }
+    if (error.message === 'INVALID_REFERRAL_CODE') {
+      return res.status(400).json({ error: 'Invalid or inactive creator coupon code.' });
     }
     if (error.message === 'DATES_ALREADY_BOOKED') {
       return res.status(409).json({ error: 'The requested check-in dates have already been booked.' });
@@ -371,10 +479,44 @@ export const confirmBookingPayment = async (req: AuthRequest, res: Response) => 
         }
       }
 
-      return await tx.booking.update({
+      const confirmedBooking = await tx.booking.update({
         where: { id: bookingId },
         data: { status: 'CONFIRMED' }
       });
+
+      const pendingEarning = await tx.referralEarning.findUnique({
+        where: { bookingId },
+        include: {
+          blogger: { select: { id: true, fullName: true, email: true, pendingBalance: true } }
+        }
+      });
+
+      if (pendingEarning && pendingEarning.status === 'PENDING') {
+        await tx.referralEarning.update({
+          where: { id: pendingEarning.id },
+          data: { status: 'CONFIRMED' }
+        });
+
+        const nextPending = Math.max(0, (pendingEarning.blogger.pendingBalance || 0) - pendingEarning.commissionAmount);
+        await tx.user.update({
+          where: { id: pendingEarning.bloggerId },
+          data: {
+            pendingBalance: nextPending,
+            totalEarnings: { increment: pendingEarning.commissionAmount }
+          }
+        });
+
+        await tx.notification.create({
+          data: {
+            title: 'Affiliate Commission Confirmed',
+            desc: `₹${pendingEarning.commissionAmount.toLocaleString('en-IN')} commission confirmed for ${pendingEarning.blogger.fullName || pendingEarning.blogger.email}.`,
+            type: 'affiliate',
+            unread: true
+          }
+        });
+      }
+
+      return confirmedBooking;
     });
 
     return res.status(200).json({

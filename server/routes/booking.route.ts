@@ -7,15 +7,17 @@ import {
   getMyBookings,
   getPropertyBookings
 } from '../controllers/booking.controller.js';
-import { requireAuth } from '../middleware/auth.middleware.js';
+import { requireAuth, optionalAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-// All booking routes require authentication
+// --- Public / Optional-Auth Stay Query & Booking Creation ---
+router.post('/create-booking', optionalAuth, createBooking);
+
+// All remaining booking routes require authentication
 router.use(requireAuth);
 
 // --- Booking Transactions ---
-router.post('/create-booking', createBooking);
 router.post('/confirm-payment', confirmBookingPayment);
 router.put('/cancel-booking', cancelBooking);
 router.put('/cancel-booking/:id', cancelBooking);
