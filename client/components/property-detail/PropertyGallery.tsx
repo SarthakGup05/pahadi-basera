@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-
+import { Images } from 'lucide-react';
 import { PropertyItem } from '@/lib/propertiesData';
 
 interface PropertyGalleryProps {
@@ -15,66 +15,82 @@ export default function PropertyGallery({
   galleryImages,
   onPhotoClick,
 }: PropertyGalleryProps) {
+  const images = galleryImages.filter(Boolean);
+  const count = images.length;
+
+  const getDesktopItemClass = (idx: number): string => {
+    if (count === 1) return 'col-span-4 row-span-2';
+    if (count === 2) return 'col-span-2 row-span-2';
+    if (count === 3) {
+      return idx === 0 ? 'col-span-2 row-span-2' : 'col-span-2 row-span-1';
+    }
+    if (count === 4) {
+      if (idx === 0) return 'col-span-2 row-span-2';
+      if (idx === 1) return 'col-span-2 row-span-1';
+      return 'col-span-1 row-span-1';
+    }
+    // 5 or more images
+    return idx === 0 ? 'col-span-2 row-span-2' : 'col-span-1 row-span-1';
+  };
+
+  const desktopImages = images.slice(0, 5);
+
   return (
-    <div className="max-w-[1250px] mx-auto px-6 mt-10 relative">
-      {/* Desktop Mosaic Grid (Airbnb style) */}
-      <div className="hidden md:grid grid-cols-4 grid-rows-2 gap-3 h-[420px] rounded-[2rem] overflow-hidden group/gallery relative">
-        
-        {/* Main Featured Photo (Left half) */}
-        <div 
-          onClick={() => onPhotoClick(0)}
-          className="col-span-2 row-span-2 relative overflow-hidden cursor-pointer group"
-        >
-          <img 
-            src={galleryImages[0]} 
-            alt={`${property.title} Facade`}
-            className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-black/15 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-        </div>
-
-        {/* Secondary Photos (Right side) */}
-        {galleryImages.slice(1, 5).map((img, idx) => (
-          <div 
-            key={idx}
-            onClick={() => onPhotoClick(idx + 1)}
-            className="relative overflow-hidden cursor-pointer group"
-          >
-            <img 
-              src={img} 
-              alt={`${property.title} Space ${idx + 1}`}
-              className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-black/15 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-          </div>
-        ))}
-
-        {/* Floating 'Show all photos' CTA button */}
-        <button 
-          onClick={() => onPhotoClick(0)}
-          className="absolute bottom-5 right-5 bg-white/90 backdrop-blur-md border border-gray-200/80 text-gray-800 text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl shadow-md hover:bg-white hover:scale-103 hover:shadow-lg active:scale-98 transition-all duration-300 cursor-pointer z-20"
-        >
-          View all photos
-        </button>
-      </div>
-
-      {/* Mobile Swipeable Carousel (Visible only on mobile) */}
-      <div className="flex md:hidden gap-3 overflow-x-auto snap-x snap-mandatory rounded-2xl h-[260px] scrollbar-none">
-        {galleryImages.map((img, idx) => (
-          <div 
-            key={idx}
+    <div className="max-w-6xl mx-auto px-6 md:px-8 relative">
+      {/* Adaptive Desktop Mosaic Grid (zero empty cells for 1–5+ images) */}
+      <div className="hidden md:grid grid-cols-4 grid-rows-2 gap-2 h-[400px] lg:h-[440px] rounded-2xl overflow-hidden border border-[#1f1b16]/10 bg-[#efe9df] relative">
+        {desktopImages.map((img, idx) => (
+          <button
+            type="button"
+            key={`${img}-${idx}`}
             onClick={() => onPhotoClick(idx)}
-            className="w-[88%] shrink-0 snap-center relative overflow-hidden rounded-2xl cursor-pointer"
+            className={`${getDesktopItemClass(idx)} relative overflow-hidden cursor-pointer group text-left`}
           >
-            <img 
-              src={img} 
-              alt={`${property.title} Space ${idx + 1}`}
+            <img
+              src={img}
+              alt={`${property.title} view ${idx + 1}`}
               className="w-full h-full object-cover"
             />
-            <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-0.5 rounded-lg border border-white/10">
-              {idx + 1} / {galleryImages.length}
-            </div>
-          </div>
+            <div className="absolute inset-0 bg-[#121513]/0 group-hover:bg-[#121513]/10 transition-colors duration-150 pointer-events-none" />
+          </button>
+        ))}
+
+        {count > 0 && (
+          <button
+            type="button"
+            onClick={() => onPhotoClick(0)}
+            className="absolute bottom-4 right-4 inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#fdfbf7]/95 hover:bg-[#fdfbf7] text-[#1f1b16] text-xs font-medium border border-[#1f1b16]/15 shadow-[0_2px_8px_rgba(18,21,19,0.12)] transition-colors duration-150 cursor-pointer z-20"
+          >
+            <Images className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+            <span>
+              {count === 1 ? 'View photo' : `View all ${count} photos`}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Mobile Swipeable Strip */}
+      <div className="flex md:hidden gap-3 overflow-x-auto snap-x snap-mandatory rounded-xl h-[260px]">
+        {images.map((img, idx) => (
+          <button
+            type="button"
+            key={`${img}-mobile-${idx}`}
+            onClick={() => onPhotoClick(idx)}
+            className={`${
+              count === 1 ? 'w-full' : 'w-[88%]'
+            } shrink-0 snap-center relative overflow-hidden rounded-xl border border-[#1f1b16]/10 cursor-pointer text-left`}
+          >
+            <img
+              src={img}
+              alt={`${property.title} view ${idx + 1}`}
+              className="w-full h-full object-cover"
+            />
+            {count > 1 && (
+              <span className="absolute bottom-3 right-3 bg-[#121513]/75 text-[#f4f1ea] font-mono text-[11px] tabular-nums px-2.5 py-1 rounded-md">
+                {idx + 1} / {count}
+              </span>
+            )}
+          </button>
         ))}
       </div>
     </div>

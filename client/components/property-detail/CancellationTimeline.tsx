@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { ShieldCheck, Check, Clock, AlertCircle } from 'lucide-react';
 import { format, subDays, addDays } from 'date-fns';
 
 interface CancellationTimelineProps {
@@ -11,93 +11,84 @@ interface CancellationTimelineProps {
 
 export default function CancellationTimeline({
   checkInDate = addDays(new Date(), 7),
-  policyText
+  policyText,
 }: CancellationTimelineProps) {
   const fullRefundDate = subDays(checkInDate, 3);
   const partialRefundDate = subDays(checkInDate, 1);
 
   return (
-    <div className="bg-white border border-gray-100 rounded-3xl p-6 sm:p-8 shadow-xs text-left">
-      <div className="flex items-center justify-between gap-4 mb-6">
+    <div className="bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-6 md:p-8 text-left">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600 block mb-1">
-            Flexibility Guarantee
-          </span>
-          <h3 className="text-xl font-bold tracking-tight text-gray-900">
-            Cancellation Policy Timeline
-          </h3>
+          <p className="font-mono text-xs text-[#7b7266] mb-1">
+            Refund schedule
+          </p>
+          <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em]">
+            Cancellation policy
+          </h2>
         </div>
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">
-          <ShieldCheck className="w-4 h-4" />
-          <span>Flexible Stays</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 text-[#1e5c45] text-xs font-medium self-start sm:self-auto">
+          <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+          <span>Flexible stays</span>
         </div>
       </div>
 
       {policyText && (
-        <p className="text-xs text-gray-500 mb-6 leading-relaxed">
-          {policyText}
-        </p>
+        <p className="text-sm text-[#5e554a] mb-6 leading-6">{policyText}</p>
       )}
 
-      {/* Visual Stepper Timeline */}
-      <div className="relative pl-6 sm:pl-8 border-l-2 border-emerald-500 space-y-6">
-        
-        {/* Step 1: Full Refund */}
+      <div className="relative pl-6 border-l border-[#1f1b16]/15 space-y-6">
         <div className="relative">
-          <div className="absolute -left-[31px] sm:-left-[39px] top-0 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <div className="absolute -left-[33px] top-0 w-4 h-4 rounded-full bg-[#1e5c45] text-[#fdfbf7] flex items-center justify-center">
+            <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-            <h4 className="text-sm font-bold text-gray-900">
-              Full 100% Refund Window
-            </h4>
-            <span className="text-xs font-bold text-emerald-600">
+            <h3 className="text-sm font-medium text-[#1f1b16]">
+              Full 100% refund
+            </h3>
+            <span className="font-mono text-xs tabular-nums text-[#1e5c45]">
               Until {format(fullRefundDate, 'MMM dd, h:mm a')}
             </span>
           </div>
-          <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-            Cancel before this date to receive a full 100% refund of your stay cost. No questions asked.
+          <p className="text-xs text-[#5e554a] mt-1 leading-5">
+            Cancel before this cutoff for a full refund of your stay amount.
           </p>
         </div>
 
-        {/* Step 2: Partial Refund */}
         <div className="relative">
-          <div className="absolute -left-[31px] sm:-left-[39px] top-0 w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
-            <Clock className="w-3.5 h-3.5" />
+          <div className="absolute -left-[33px] top-0 w-4 h-4 rounded-full bg-[#efe9df] border border-[#1f1b16]/25 text-[#5e554a] flex items-center justify-center">
+            <Clock className="w-2.5 h-2.5" strokeWidth={2} />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-            <h4 className="text-sm font-bold text-gray-900">
-              50% Refund Window
-            </h4>
-            <span className="text-xs font-bold text-amber-600">
+            <h3 className="text-sm font-medium text-[#1f1b16]">
+              50% refund window
+            </h3>
+            <span className="font-mono text-xs tabular-nums text-[#5e554a]">
               Until {format(partialRefundDate, 'MMM dd, h:mm a')}
             </span>
           </div>
-          <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-            Cancel up to 24 hours prior to check-in for a 50% refund (minus standard gateway processing).
+          <p className="text-xs text-[#5e554a] mt-1 leading-5">
+            Cancel up to 24 hours before check-in for a 50% stay refund.
           </p>
         </div>
 
-        {/* Step 3: Check-in / Non-refundable */}
         <div className="relative">
-          <div className="absolute -left-[31px] sm:-left-[39px] top-0 w-5 h-5 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center shadow-xs">
-            <AlertCircle className="w-3.5 h-3.5" />
+          <div className="absolute -left-[33px] top-0 w-4 h-4 rounded-full bg-[#efe9df] border border-[#1f1b16]/25 text-[#7b7266] flex items-center justify-center">
+            <AlertCircle className="w-2.5 h-2.5" strokeWidth={2} />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-            <h4 className="text-sm font-bold text-gray-900">
-              Check-In (Non-refundable)
-            </h4>
-            <span className="text-xs font-bold text-gray-500">
-              {format(checkInDate, 'MMM dd, 2:00 PM')}
+            <h3 className="text-sm font-medium text-[#1f1b16]">
+              Check-in (non-refundable)
+            </h3>
+            <span className="font-mono text-xs tabular-nums text-[#7b7266]">
+              {format(checkInDate, 'MMM dd, h:mm a')}
             </span>
           </div>
-          <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-            Non-refundable after check-in begins. The host has prepared the chalet specifically for your arrival.
+          <p className="text-xs text-[#5e554a] mt-1 leading-5">
+            Bookings cancelled within 24 hours of check-in are non-refundable.
           </p>
         </div>
-
       </div>
-
     </div>
   );
 }

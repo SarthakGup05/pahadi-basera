@@ -8,49 +8,39 @@ interface GuidelinesSectionProps {
 }
 
 export default function GuidelinesSection({ property }: GuidelinesSectionProps) {
+  const items = [
+    {
+      title: 'Check-in & check-out',
+      body: `Check-in from ${property.checkInTime || '2:00 PM'}. Check-out by ${property.checkOutTime || '11:00 AM'}.`,
+    },
+    {
+      title: 'Arrival & self check-in',
+      body: property.selfCheckIn || 'Caretaker meets guests on arrival.',
+    },
+    {
+      title: 'Pets & smoking',
+      body: `${property.petsAllowed ? 'Pets are welcome.' : 'Pets are not permitted.'} ${property.smokingPolicy || 'Designated outdoor smoking areas only.'}`,
+    },
+    {
+      title: 'Cancellation tier',
+      body: property.cancellationPolicy || 'Flexible 48-hour cancellation policy.',
+    },
+  ];
+
   return (
-    <div className="bg-white border border-gray-100 rounded-[2rem] p-6 sm:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.02)] text-left">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 tracking-wide">
-        House Guidelines &amp; Policies
+    <div className="bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-6 md:p-8 text-left">
+      <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em] mb-5">
+        House guidelines
       </h2>
-      <div className="flex flex-col gap-4">
-
-        <div className="flex items-start gap-4 pb-4 border-b border-gray-100">
-          <div className="w-1 self-stretch rounded-full bg-[#10b981] flex-shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 mb-1 tracking-wide">Check-In / Out Times</h4>
-            <p className="text-xs font-light text-gray-500 leading-relaxed">
-              Check-in is active after <strong className="font-semibold text-stone-600">{property.checkInTime}</strong>. Standard checkout must conclude before <strong className="font-semibold text-stone-600">{property.checkOutTime}</strong>.
-            </p>
+      <div className="divide-y divide-[#1f1b16]/8">
+        {items.map((item, idx) => (
+          <div key={idx} className="py-4 first:pt-0 last:pb-0">
+            <h3 className="text-sm font-medium text-[#1f1b16] mb-1">
+              {item.title}
+            </h3>
+            <p className="text-sm text-[#5e554a] leading-6">{item.body}</p>
           </div>
-        </div>
-
-        <div className="flex items-start gap-4 pb-4 border-b border-gray-100">
-          <div className="w-1 self-stretch rounded-full bg-[#10b981] flex-shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 mb-1 tracking-wide">Self Check-In</h4>
-            <p className="text-xs font-light text-gray-500 leading-relaxed">{property.selfCheckIn}</p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-4 pb-4 border-b border-gray-100">
-          <div className="w-1 self-stretch rounded-full bg-[#10b981] flex-shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 mb-1 tracking-wide">Pets &amp; Smoking Policy</h4>
-            <p className="text-xs font-light text-gray-500 leading-relaxed">
-              {property.petsAllowed ? '💚 Pets are warmly welcomed.' : '🚫 Pets are not permitted.'} | {property.smokingPolicy}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-4">
-          <div className="w-1 self-stretch rounded-full bg-[#10b981] flex-shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 mb-1 tracking-wide">Cancellation &amp; Refund Tier</h4>
-            <p className="text-xs font-light text-gray-500 leading-relaxed">{property.cancellationPolicy}</p>
-          </div>
-        </div>
-
+        ))}
       </div>
     </div>
   );

@@ -1,16 +1,7 @@
 'use client';
 
 import React from 'react';
-import { 
-  Mountain, 
-  Flame, 
-  Car, 
-  Wifi, 
-  ShieldCheck, 
-  Award,
-  Sparkles,
-  TreePine
-} from 'lucide-react';
+import { Mountain, Flame, Car, Wifi } from 'lucide-react';
 import { PropertyItem } from '@/lib/propertiesData';
 
 interface StayHighlightsProps {
@@ -20,57 +11,55 @@ interface StayHighlightsProps {
 export default function StayHighlights({ property }: StayHighlightsProps) {
   const highlights = [
     {
-      icon: <Mountain className="w-5 h-5 text-emerald-600" />,
-      title: 'Panoramic Himalayan Vistas',
-      description: 'Unobstructed mountain valley views from the private balcony and living area.'
+      icon: Mountain,
+      title: 'Open Himalayan vistas',
+      description: 'Unobstructed valley and ridge views from the private verandah and living area.',
     },
     {
-      icon: <Flame className="w-5 h-5 text-amber-600" />,
-      title: 'Traditional Bukhari & Fireplace',
-      description: 'Cozy, authentic wood-stove heating keeping the chalet warm even in sub-zero winters.'
+      icon: Flame,
+      title: 'Wood-burning bukhari',
+      description: 'Traditional cast-iron stove heating to keep interiors warm through winter nights.',
     },
     {
-      icon: <Car className="w-5 h-5 text-sky-600" />,
-      title: 'Drive-in Road Accessibility',
-      description: 'Direct vehicle access with private on-premises parking for all car types.'
+      icon: Car,
+      title: 'Drive-in road access',
+      description: 'All-weather mountain road access with private on-site parking.',
     },
     {
-      icon: <Wifi className="w-5 h-5 text-emerald-600" />,
-      title: 'Starlink High-Speed WiFi',
-      description: 'Seamless 80+ Mbps connectivity ready for remote mountain workations.'
+      icon: Wifi,
+      title: 'Reliable workation WiFi',
+      description: `High-speed connectivity hosted by ${property.hostName || 'your local host'}.`,
     },
-    {
-      icon: <Award className="w-5 h-5 text-amber-500" />,
-      title: 'Experienced Mountain Host',
-      description: `${property.hostName || 'Local host'} has 100% 5-star ratings for guest communication.`
-    }
   ];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-3xl p-6 sm:p-8 shadow-xs text-left">
-      <div className="flex items-center gap-2 mb-6">
-        <Sparkles className="w-4 h-4 text-emerald-600" />
-        <h3 className="text-lg font-bold text-gray-900 tracking-tight uppercase tracking-wider text-xs">
-          Stay Highlights
-        </h3>
-      </div>
+    <div className="bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-6 md:p-8 text-left">
+      <h2 className="text-xl sm:text-2xl font-medium text-[#1f1b16] tracking-[-0.015em] mb-5">
+        What makes this stay stand out
+      </h2>
 
-      <div className="grid grid-cols-1 gap-5">
-        {highlights.slice(0, 4).map((item, idx) => (
-          <div key={idx} className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center shrink-0">
-              {item.icon}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {highlights.map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={idx}
+              className="flex items-start gap-3 p-4 rounded-xl bg-[#f7f4ee] border border-[#1f1b16]/8"
+            >
+              <div className="w-9 h-9 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/10 flex items-center justify-center shrink-0">
+                <Icon className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} />
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-[#1f1b16] mb-1">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-[#5e554a] leading-5">
+                  {item.description}
+                </p>
+              </div>
             </div>
-            <div>
-              <h4 className="text-sm font-bold text-gray-900 mb-0.5">
-                {item.title}
-              </h4>
-              <p className="text-xs text-gray-500 leading-relaxed">
-                {item.description}
-              </p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
