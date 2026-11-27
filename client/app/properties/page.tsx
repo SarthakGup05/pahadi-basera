@@ -3,41 +3,28 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { 
-  Search, 
-  MapPin, 
-  Users, 
-  Bed, 
-  Bath, 
-  Star, 
-  SlidersHorizontal, 
-  X, 
-  Compass, 
-  TrendingUp, 
+import {
+  Search,
+  SlidersHorizontal,
+  X,
+  Compass,
   RotateCcw,
-  Sparkles,
-  TreePine,
-  Car,
-  Flame,
-  Wifi,
   ShieldCheck,
-  Check
+  Check,
+  ArrowLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import Banner from '@/components/ui/Banner';
 import { PropertyItem, defaultProperties } from '@/lib/propertiesData';
 import api from '@/lib/api';
-import PropertyBackdropGraphics from '@/components/PropertyBackdropGraphics';
 import { DateRange } from 'react-day-picker';
 import { addDays, differenceInCalendarDays } from 'date-fns';
 
-// MMT & Airbnb style components
 import SearchHeroBar from '@/components/properties/SearchHeroBar';
 import CategoryPillBar from '@/components/properties/CategoryPillBar';
 import PriceTaxToggle from '@/components/properties/PriceTaxToggle';
 import PropertyGridCard from '@/components/properties/PropertyGridCard';
-import RecentlyVisitedSection from '@/components/properties/RecentlyVisitedSection';
+import { HeadingUnderline } from '@/components/ui/ScrollReveal';
 
 function PropertiesGridContent() {
   const searchParams = useSearchParams();
@@ -262,77 +249,85 @@ function PropertiesGridContent() {
     (selectedCategory !== 'all' ? 1 : 0) +
     (guestsCount > 2 ? 1 : 0);
 
-  const breadcrumbs = [
-    { label: 'Home', href: '/' },
-    { label: 'Himalayan Stays', isCurrent: true }
-  ];
-
   return (
-    <div className="bg-[#fcfbf9] min-h-screen pb-24 font-sans text-gray-800 antialiased relative">
-      
-      {/* 1. CINEMATIC TOP HERO BANNER */}
-      <Banner
-        title="Sanctuaries of the High Himalayas"
-        subtitle="Handcrafted deodar chalets, traditional bukhari homestays, and cliffside stone lodges."
-        badge="Curated Stays"
-        bgImage="https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=1920&auto=format&fit=crop"
-        height="lg"
-        overlayOpacity="medium"
-        breadcrumbItems={breadcrumbs}
-      >
-        {/* Floating Search Bar pinned inside banner */}
-        <div className="w-full mt-6">
-          <SearchHeroBar
-            destination={destination}
-            onDestinationChange={setDestination}
-            dateRange={dateRange}
-            onDateRangeChange={setDateRange}
-            guestsCount={guestsCount}
-            onGuestsCountChange={setGuestsCount}
-            onSearch={() => {
-              // Smooth scroll down to grid
-              const gridElem = document.getElementById('stays-grid-section');
-              gridElem?.scrollIntoView({ behavior: 'smooth' });
-            }}
-            availableRegions={regions.length > 0 ? regions : ['Manali', 'Jibhi', 'Munsiyari', 'Chopta']}
+    <div className="bg-[#f7f4ee] min-h-screen pb-24 font-sans text-[#1f1b16] antialiased relative">
+      {/* 1. Compact Editorial Catalog Header */}
+      <section className="relative w-full bg-[#121513] overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img
+            src="/images/hero-himalayas.jpg"
+            alt="Himalayan ridge and timber cottage"
+            className="w-full h-full object-cover object-center opacity-45"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121513] via-[#121513]/70 to-[#121513]/50 pointer-events-none" />
         </div>
-      </Banner>
 
-      {/* 2. AIRBNB-STYLE HORIZONTAL CATEGORY PILL BAR */}
-      <div className="bg-white border-b border-gray-200/80 sticky top-0 z-30 shadow-xs py-3">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-10">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#f4f1ea]/75 hover:text-[#f4f1ea] mb-4 transition-colors duration-150"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>Back to home</span>
+          </Link>
+
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl leading-[1.08] tracking-[-0.02em] font-medium text-[#f4f1ea]">
+            Himalayan stays
+          </h1>
+          <HeadingUnderline tone="light" />
+          <p className="mt-2 text-sm sm:text-base text-[#f4f1ea]/80 max-w-xl">
+            Handcrafted deodar chalets, wood-heated cottages, and verified family homestays across Himachal and Uttarakhand.
+          </p>
+
+          <div className="w-full mt-6">
+            <SearchHeroBar
+              destination={destination}
+              onDestinationChange={setDestination}
+              dateRange={dateRange}
+              onDateRangeChange={setDateRange}
+              guestsCount={guestsCount}
+              onGuestsCountChange={setGuestsCount}
+              onSearch={() => {
+                const gridElem = document.getElementById('stays-grid-section');
+                gridElem?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              availableRegions={regions.length > 0 ? regions : ['Manali', 'Jibhi', 'Munsiyari', 'Chopta']}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Sticky Category Filter Bar */}
+      <div className="bg-[#fdfbf7] border-b border-[#1f1b16]/10 sticky top-0 z-30 py-3">
         <CategoryPillBar
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
         />
       </div>
 
-      <div id="stays-grid-section" className="max-w-[1550px] mx-auto px-4 sm:px-6 lg:px-8 mt-8 relative">
-        <PropertyBackdropGraphics />
-
-        {/* 3. RECENTLY VISITED BY CUSTOMERS & POPULAR PROPERTIES SECTION */}
-        <RecentlyVisitedSection properties={allAvailableStays} />
-
-        {/* 4. CONTROLS BAR: TAX TOGGLE, RESULTS COUNT, SORT SELECTOR */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 bg-white border border-gray-200/80 rounded-2xl p-4 shadow-xs">
-          
-          {/* Left: Total Stays Count */}
+      <div id="stays-grid-section" className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 relative">
+        {/* 3. Controls Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-4">
           <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-gray-900">
-              Showing <span className="text-emerald-600 font-extrabold">{sortedProperties.length}</span> verified stays
+            <span className="text-sm text-[#5e554a]">
+              Showing{' '}
+              <span className="font-mono font-medium tabular-nums text-[#1f1b16]">
+                {sortedProperties.length}
+              </span>{' '}
+              verified stays
             </span>
             {activeFiltersCount > 0 && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700 font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#1e5c45] hover:underline font-medium transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Clear filters ({activeFiltersCount})
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Clear filters ({activeFiltersCount})</span>
               </button>
             )}
           </div>
 
-          {/* Center: Price & Tax Breakdown Toggle */}
           <div className="w-full lg:w-auto">
             <PriceTaxToggle
               showTotalWithTaxes={showTotalWithTaxes}
@@ -341,90 +336,99 @@ function PropertiesGridContent() {
             />
           </div>
 
-          {/* Right: Sort and Mobile Filters */}
           <div className="flex items-center gap-3 self-end lg:self-auto">
-            <div className="flex items-center border border-gray-200 rounded-xl px-3 h-11 bg-gray-50/50 hover:bg-gray-50 transition-colors">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mr-2 hidden sm:inline">Sort</span>
+            <div className="flex items-center border border-[#1f1b16]/15 rounded-lg px-3 h-10 bg-[#f7f4ee]">
+              <span className="text-xs text-[#7b7266] mr-2 hidden sm:inline">Sort</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-transparent border-0 outline-hidden p-0 text-sm font-bold text-gray-800 cursor-pointer focus:ring-0"
+                className="bg-transparent border-0 outline-none p-0 text-xs font-medium text-[#1f1b16] cursor-pointer focus:ring-0"
               >
-                <option value="recommended">Featured Stays</option>
-                <option value="price-low">Price: Low to High</option>
-                <option value="price-high">Price: High to Low</option>
-                <option value="rating">Guest Rating</option>
-                <option value="altitude">Highest Altitude 🏔️</option>
+                <option value="recommended">Featured stays</option>
+                <option value="price-low">Price: Low to high</option>
+                <option value="price-high">Price: High to low</option>
+                <option value="rating">Guest rating</option>
+                <option value="altitude">Highest altitude</option>
               </select>
             </div>
 
-            {/* Mobile Filter Button */}
-            <Button 
+            <Button
               onClick={() => setIsMobileFilterOpen(true)}
-              className="lg:hidden flex items-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white h-11 px-4 text-xs font-bold shadow-md transition-all cursor-pointer"
+              className="lg:hidden flex items-center gap-2 rounded-lg bg-[#1f1b16] hover:bg-[#1e5c45] text-[#fdfbf7] h-10 px-4 text-xs font-medium cursor-pointer"
             >
-              <SlidersHorizontal className="w-4 h-4" /> 
-              Filters {activeFiltersCount > 0 && <span className="bg-emerald-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">{activeFiltersCount}</span>}
+              <SlidersHorizontal className="w-4 h-4" strokeWidth={1.5} />
+              <span>Filters</span>
+              {activeFiltersCount > 0 && (
+                <span className="font-mono text-[11px] tabular-nums bg-[#1e5c45] text-[#fdfbf7] px-1.5 py-0.5 rounded">
+                  {activeFiltersCount}
+                </span>
+              )}
             </Button>
           </div>
-
         </div>
 
-        {/* 5. MAIN CONTENT LAYOUT (SIDEBAR FILTERS + HOTEL GRID) */}
+        {/* 4. Main Content Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* DESKTOP SIDEBAR FILTERS */}
-          <aside className="hidden lg:block lg:col-span-3 sticky top-20 bg-white border border-gray-200/80 rounded-3xl p-5 shadow-xs max-h-[85vh] overflow-y-auto premium-scroll">
-            
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
+          {/* Desktop Sidebar Filters */}
+          <aside className="hidden lg:block lg:col-span-3 sticky top-20 bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-5 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#1f1b16]/8 mb-5">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-bold text-gray-900 text-sm uppercase tracking-wider">Refine Stays</h3>
+                <SlidersHorizontal className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} />
+                <h3 className="font-medium text-[#1f1b16] text-sm">Refine stays</h3>
               </div>
               {activeFiltersCount > 0 && (
-                <button 
+                <button
+                  type="button"
                   onClick={handleResetFilters}
-                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-emerald-600 font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs text-[#5e554a] hover:text-[#1e5c45] font-medium transition-colors cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reset
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Reset</span>
                 </button>
               )}
             </div>
 
             {/* Keyword Search */}
             <div className="mb-6">
-              <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Search Term</label>
-              <div className="relative group">
-                <Search className="w-4 h-4 text-gray-400 group-focus-within:text-emerald-500 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors" />
+              <label className="block text-xs font-medium text-[#5e554a] mb-2">
+                Search
+              </label>
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-[#7b7266] absolute left-3 top-1/2 -translate-y-1/2"
+                  strokeWidth={1.5}
+                />
                 <Input
                   type="text"
-                  placeholder="River, fireplace, villa..."
+                  placeholder="River, bukhari, villa..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-11 border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-xs font-medium bg-gray-50/50 focus:bg-white"
+                  className="pl-9 h-10 border-[#1f1b16]/15 focus:border-[#1e5c45] rounded-lg text-xs bg-[#f7f4ee] focus:bg-[#fdfbf7]"
                 />
               </div>
             </div>
 
             {/* Price Tiers */}
             <div className="mb-6">
-              <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Price Per Night</label>
+              <label className="block text-xs font-medium text-[#5e554a] mb-2">
+                Nightly rate
+              </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
-                  { id: 'all', label: 'All Rates' },
+                  { id: 'all', label: 'All rates' },
                   { id: 'budget', label: 'Under ₹3,500' },
-                  { id: 'mid', label: '₹3,500 - ₹6,000' },
-                  { id: 'premium', label: '₹6,000 - ₹10,000' },
-                  { id: 'luxury', label: '₹10,000+' }
+                  { id: 'mid', label: '₹3,500 – ₹6,000' },
+                  { id: 'premium', label: '₹6,000 – ₹10,000' },
+                  { id: 'luxury', label: '₹10,000+' },
                 ].map((tier) => (
                   <button
                     key={tier.id}
                     type="button"
                     onClick={() => setPriceTier(tier.id)}
-                    className={`text-xs font-semibold py-2 px-2.5 rounded-xl border transition-all cursor-pointer ${
+                    className={`text-xs font-medium py-2 px-2.5 rounded-lg border transition-colors duration-150 cursor-pointer ${
                       priceTier === tier.id
-                        ? 'bg-zinc-900 border-zinc-900 text-white shadow-xs'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                        ? 'bg-[#1f1b16] border-[#1f1b16] text-[#fdfbf7]'
+                        : 'bg-[#f7f4ee] border-[#1f1b16]/10 text-[#5e554a] hover:border-[#1f1b16]/25 hover:text-[#1f1b16]'
                     }`}
                   >
                     {tier.label}
@@ -433,19 +437,21 @@ function PropertiesGridContent() {
               </div>
             </div>
 
-            {/* Himalayan Valleys & Regions */}
+            {/* Himalayan Valleys */}
             <div className="mb-6">
-              <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Himalayan Valleys</label>
-              <div className="flex flex-col gap-1.5">
+              <label className="block text-xs font-medium text-[#5e554a] mb-2">
+                Himalayan valleys
+              </label>
+              <div className="flex flex-col gap-1">
                 {regions.map((region) => {
                   const isChecked = selectedRegions.includes(region);
                   return (
-                    <label 
-                      key={region} 
-                      className={`flex items-center justify-between text-xs cursor-pointer px-3 py-2 rounded-xl transition-colors ${
-                        isChecked 
-                          ? 'bg-emerald-50/70 text-emerald-900 font-bold border border-emerald-200' 
-                          : 'text-gray-600 hover:bg-gray-50 border border-transparent'
+                    <label
+                      key={region}
+                      className={`flex items-center justify-between text-xs cursor-pointer px-2.5 py-2 rounded-lg transition-colors ${
+                        isChecked
+                          ? 'bg-[#efe9df] text-[#1f1b16] font-medium'
+                          : 'text-[#5e554a] hover:bg-[#f7f4ee]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -455,18 +461,18 @@ function PropertiesGridContent() {
                           onChange={() => handleToggleRegion(region)}
                           className="sr-only"
                         />
-                        <div 
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all duration-200 shrink-0 ${
-                            isChecked 
-                              ? 'bg-emerald-600 border-emerald-600 text-white' 
-                              : 'bg-white border-gray-300'
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center transition-colors shrink-0 ${
+                            isChecked
+                              ? 'bg-[#1e5c45] border-[#1e5c45] text-[#fdfbf7]'
+                              : 'bg-[#fdfbf7] border-[#1f1b16]/25'
                           }`}
                         >
-                          {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                          {isChecked && <Check className="w-3 h-3" strokeWidth={2.5} />}
                         </div>
                         <span>{region}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full font-bold">
+                      <span className="font-mono text-[11px] tabular-nums text-[#7b7266]">
                         {getRegionCount(region)}
                       </span>
                     </label>
@@ -475,20 +481,25 @@ function PropertiesGridContent() {
               </div>
             </div>
 
-            {/* Property Types */}
+            {/* Dwelling Types */}
             <div className="mb-6">
-              <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Dwelling Type</label>
-              <div className="flex flex-col gap-1.5">
+              <label className="block text-xs font-medium text-[#5e554a] mb-2">
+                Stay type
+              </label>
+              <div className="flex flex-col gap-1">
                 {stayTypes.map((type) => {
                   const isChecked = selectedTypes.includes(type);
-                  const displayType = type.toUpperCase() === 'HOMESAYS' ? 'Homestay' : type.toLowerCase().replace('_', ' ');
+                  const displayType =
+                    type.toUpperCase() === 'HOMESAYS'
+                      ? 'Homestay'
+                      : type.toLowerCase().replace('_', ' ');
                   return (
-                    <label 
-                      key={type} 
-                      className={`flex items-center justify-between text-xs cursor-pointer px-3 py-2 rounded-xl transition-colors ${
-                        isChecked 
-                          ? 'bg-emerald-50/70 text-emerald-900 font-bold border border-emerald-200' 
-                          : 'text-gray-600 hover:bg-gray-50 border border-transparent'
+                    <label
+                      key={type}
+                      className={`flex items-center justify-between text-xs cursor-pointer px-2.5 py-2 rounded-lg transition-colors ${
+                        isChecked
+                          ? 'bg-[#efe9df] text-[#1f1b16] font-medium'
+                          : 'text-[#5e554a] hover:bg-[#f7f4ee]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -498,18 +509,18 @@ function PropertiesGridContent() {
                           onChange={() => handleToggleType(type)}
                           className="sr-only"
                         />
-                        <div 
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all duration-200 shrink-0 ${
-                            isChecked 
-                              ? 'bg-emerald-600 border-emerald-600 text-white' 
-                              : 'bg-white border-gray-300'
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center transition-colors shrink-0 ${
+                            isChecked
+                              ? 'bg-[#1e5c45] border-[#1e5c45] text-[#fdfbf7]'
+                              : 'bg-[#fdfbf7] border-[#1f1b16]/25'
                           }`}
                         >
-                          {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                          {isChecked && <Check className="w-3 h-3" strokeWidth={2.5} />}
                         </div>
                         <span className="capitalize">{displayType}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full font-bold">
+                      <span className="font-mono text-[11px] tabular-nums text-[#7b7266]">
                         {getTypeCount(type)}
                       </span>
                     </label>
@@ -518,98 +529,105 @@ function PropertiesGridContent() {
               </div>
             </div>
 
-            {/* Quick Himalayan Perks */}
-            <div className="pt-4 border-t border-gray-100">
-              <div className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-100/80">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 mb-1">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Pahadi Basera Guarantee
+            <div className="pt-4 border-t border-[#1f1b16]/8">
+              <div className="p-3.5 bg-[#f7f4ee] rounded-xl border border-[#1f1b16]/8">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[#1f1b16] mb-1">
+                  <ShieldCheck className="w-4 h-4 text-[#1e5c45]" strokeWidth={1.5} />
+                  <span>Verified stays</span>
                 </span>
-                <p className="text-[11px] text-emerald-700/90 leading-relaxed">
-                  Every property is personally inspected for verified heating, clean spring water, and authentic hospitality.
+                <p className="text-xs text-[#5e554a] leading-5">
+                  Every property is inspected for winter heating, clean spring water, and host reliability.
                 </p>
               </div>
             </div>
-
           </aside>
 
-          {/* MAIN PROPERTY GRID (3 COLUMNS) */}
+          {/* Main Property Grid */}
           <main className="lg:col-span-9">
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {[1, 2, 3, 4, 5, 6].map((idx) => (
-                  <div key={idx} className="bg-white rounded-3xl border border-gray-200/80 p-4 space-y-3 animate-pulse">
-                    <div className="w-full aspect-[4/3] bg-gray-200 rounded-2xl" />
-                    <div className="h-4 w-1/3 bg-gray-200 rounded-md" />
-                    <div className="h-5 w-3/4 bg-gray-200 rounded-md" />
-                    <div className="h-3 w-1/2 bg-gray-200 rounded-md" />
-                    <div className="h-10 w-full bg-gray-200 rounded-xl mt-4" />
+                  <div
+                    key={idx}
+                    className="bg-[#fdfbf7] rounded-2xl border border-[#1f1b16]/8 p-2 space-y-3"
+                  >
+                    <div className="w-full aspect-[4/3] bg-[#efe9df] rounded-xl" />
+                    <div className="p-2 space-y-2">
+                      <div className="h-3 w-1/3 bg-[#efe9df] rounded" />
+                      <div className="h-4 w-3/4 bg-[#efe9df] rounded" />
+                      <div className="h-3 w-1/2 bg-[#efe9df] rounded" />
+                    </div>
                   </div>
                 ))}
               </div>
             ) : sortedProperties.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {sortedProperties.map((property) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {sortedProperties.map((property, idx) => (
                   <PropertyGridCard
                     key={property.id}
                     property={property}
                     showTotalWithTaxes={showTotalWithTaxes}
                     nightsCount={nightsCount}
+                    revealIndex={idx}
                   />
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center">
-                <Compass className="w-12 h-12 text-emerald-600 mx-auto mb-4 opacity-50" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No Stays Found</h3>
-                <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
-                  We couldn't find any stays matching your selected criteria. Try adjusting your filters or search terms.
+              <div className="bg-[#fdfbf7] rounded-2xl border border-[#1f1b16]/10 p-12 text-center">
+                <Compass className="w-8 h-8 text-[#7b7266] mx-auto mb-3" strokeWidth={1.5} />
+                <h3 className="text-xl font-medium text-[#1f1b16] mb-2">
+                  No stays match these filters
+                </h3>
+                <p className="text-sm text-[#5e554a] max-w-md mx-auto mb-6">
+                  Try clearing one or more filters to explore other valleys and homestays.
                 </p>
-                <Button 
+                <Button
                   onClick={handleResetFilters}
-                  className="rounded-full bg-zinc-900 hover:bg-emerald-600 text-white px-6 font-bold text-xs"
+                  className="rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] px-5 h-10 text-xs font-medium cursor-pointer"
                 >
-                  Clear All Filters
+                  Clear all filters
                 </Button>
               </div>
             )}
           </main>
-
         </div>
-
       </div>
 
-      {/* MOBILE FILTER MODAL DRAWER */}
+      {/* Mobile Filter Drawer */}
       {isMobileFilterOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-              <h3 className="font-bold text-gray-900 text-base">Filter Stays</h3>
-              <button 
+        <div className="fixed inset-0 bg-[#121513]/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-[#fdfbf7] w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-6 max-h-[85vh] overflow-y-auto border border-[#1f1b16]/10">
+            <div className="flex items-center justify-between pb-4 border-b border-[#1f1b16]/10 mb-4">
+              <h3 className="font-medium text-[#1f1b16] text-base">Filter stays</h3>
+              <button
+                type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900"
+                className="w-8 h-8 rounded-lg bg-[#f7f4ee] flex items-center justify-center text-[#5e554a] hover:text-[#1f1b16] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Mobile Price Tiers */}
             <div className="mb-6">
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Price Per Night</label>
+              <label className="block text-xs font-medium text-[#5e554a] mb-2">
+                Nightly rate
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: 'all', label: 'All Rates' },
+                  { id: 'all', label: 'All rates' },
                   { id: 'budget', label: 'Under ₹3,500' },
-                  { id: 'mid', label: '₹3,500 - ₹6,000' },
-                  { id: 'premium', label: '₹6,000 - ₹10,000' },
-                  { id: 'luxury', label: '₹10,000+' }
+                  { id: 'mid', label: '₹3,500 – ₹6,000' },
+                  { id: 'premium', label: '₹6,000 – ₹10,000' },
+                  { id: 'luxury', label: '₹10,000+' },
                 ].map((tier) => (
                   <button
                     key={tier.id}
+                    type="button"
                     onClick={() => setPriceTier(tier.id)}
-                    className={`text-xs font-semibold py-2 px-3 rounded-xl border ${
+                    className={`text-xs font-medium py-2 px-3 rounded-lg border cursor-pointer ${
                       priceTier === tier.id
-                        ? 'bg-zinc-900 text-white border-zinc-900'
-                        : 'bg-white border-gray-200 text-gray-600'
+                        ? 'bg-[#1f1b16] text-[#fdfbf7] border-[#1f1b16]'
+                        : 'bg-[#f7f4ee] border-[#1f1b16]/10 text-[#5e554a]'
                     }`}
                   >
                     {tier.label}
@@ -618,33 +636,31 @@ function PropertiesGridContent() {
               </div>
             </div>
 
-            {/* Apply Action */}
-            <div className="flex gap-3 pt-4 border-t border-gray-100">
+            <div className="flex gap-3 pt-4 border-t border-[#1f1b16]/10">
               <Button
                 variant="outline"
                 onClick={handleResetFilters}
-                className="flex-1 rounded-xl font-bold text-xs"
+                className="flex-1 rounded-lg border-[#1f1b16]/15 text-xs font-medium h-10 cursor-pointer"
               >
                 Reset
               </Button>
               <Button
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                className="flex-1 rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] text-xs font-medium h-10 cursor-pointer"
               >
-                Show Stays ({sortedProperties.length})
+                Show stays ({sortedProperties.length})
               </Button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
 
 export default function PropertiesGridPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#fcfbf9]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f7f4ee]" />}>
       <PropertiesGridContent />
     </Suspense>
   );
