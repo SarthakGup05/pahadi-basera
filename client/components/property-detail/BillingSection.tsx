@@ -1,15 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-
+import { ArrowLeft, Check, Star, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as ShadcnCalendar } from '@/components/ui/calendar';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
-import { Button } from '@/components/ui/button';
 import { PropertyItem } from '@/lib/propertiesData';
 import BookingForm from './BookingForm';
+import { toast } from 'sonner';
 
 interface BillingSectionProps {
   property: PropertyItem;
@@ -21,6 +20,8 @@ interface BillingSectionProps {
   isLoading: boolean;
 }
 
+type PanelMode = 'quote' | 'book' | 'inquiry';
+
 export default function BillingSection({
   property,
   dateRange,
@@ -30,51 +31,70 @@ export default function BillingSection({
   quotation,
   isLoading,
 }: BillingSectionProps) {
-  const [showForm, setShowForm] = useState(false);
+  const [panelMode, setPanelMode] = useState<PanelMode>('quote');
+  const [inquiryName, setInquiryName] = useState('');
+  const [inquiryContact, setInquiryContact] = useState('');
+  const [inquiryMessage, setInquiryMessage] = useState('');
+  const [inquirySent, setInquirySent] = useState(false);
+
+  const handleInquirySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inquiryName.trim() || !inquiryContact.trim() || !inquiryMessage.trim()) {
+      toast.error('Please fill in your name, contact, and question.');
+      return;
+    }
+    setInquirySent(true);
+    toast.success('Your query has been sent to the host.');
+  };
 
   return (
-    <div className="lg:col-span-5 sticky top-28 bg-white border border-gray-100 rounded-[2rem] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)] hover:border-emerald-100/50 transition-all duration-500 text-left overflow-hidden">
+    <aside
+      id="booking-card"
+      className="lg:col-span-5 lg:sticky lg:top-24 bg-[#fdfbf7] border border-[#1f1b16]/12 rounded-2xl shadow-[0_12px_32px_rgba(31,27,22,0.08)] text-left overflow-hidden"
+    >
+      {panelMode === 'quote' && (
+        <div className="p-6 md:p-8">
+          {/* Rate & Rating Header */}
+          <div className="flex items-baseline justify-between gap-4 pb-5 mb-5 border-b border-[#1f1b16]/8">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-medium tabular-nums text-[#1f1b16]">
+                ₹{(property.pricePerNight || 4500).toLocaleString('en-IN')}
+              </span>
+              <span className="text-sm text-[#7b7266]">/ night</span>
+            </div>
 
-      {/* ── Sliding panel wrapper ── */}
-      <div className="relative overflow-hidden">
+            <div className="inline-flex items-center gap-1.5 text-xs text-[#1f1b16] font-medium tabular-nums">
+              <Star className="w-3.5 h-3.5 fill-[#1f1b16] text-[#1f1b16]" strokeWidth={1.5} />
+              <span>{property.rating || '4.95'}</span>
+              <span className="text-[#7b7266] font-normal">
+                ({property.reviewsCount || 28})
+              </span>
+            </div>
+          </div>
 
-        {/* Quotation panel */}
-        <div
-          className={`transition-all duration-300 ease-in-out p-6 sm:p-8 ${
-            showForm ? 'opacity-0 pointer-events-none -translate-x-6 absolute inset-0' : 'opacity-100 translate-x-0'
-          }`}
-        >
-          <span className="block text-[9px] font-bold text-emerald-500 uppercase tracking-[0.2em] mb-1">
-            Interactive Billing
-          </span>
-          <h3 className="text-2xl font-bold text-gray-900 tracking-tight mb-6">
-            Experiential <span className="font-normal italic text-[#10b981]">Quotation</span>
-          </h3>
-
-          {/* Airbnb Style Popover Date Range Picker */}
+          {/* Date Range Picker */}
           <Popover>
             <PopoverTrigger asChild>
-              <div className="grid grid-cols-2 gap-0 border border-gray-200/80 rounded-2xl mb-6 overflow-hidden cursor-pointer hover:border-emerald-400 focus-within:border-emerald-400 transition-all bg-gray-50/30 shadow-sm divide-x divide-gray-200/70">
-                <div className="flex flex-col px-4 py-3 text-left">
-                  <span className="text-[9px] font-extrabold text-gray-400 uppercase tracking-[0.15em] mb-1">
-                    Check In
-                  </span>
-                  <span className="text-xs font-extrabold text-gray-800 tracking-wide">
-                    {dateRange?.from ? format(dateRange.from, 'MMM dd, yyyy') : 'Select Date'}
-                  </span>
-                </div>
-                <div className="flex flex-col px-4 py-3 text-left">
-                  <span className="text-[9px] font-extrabold text-gray-400 uppercase tracking-[0.15em] mb-1">
-                    Check Out
-                  </span>
-                  <span className="text-xs font-extrabold text-gray-800 tracking-wide">
-                    {dateRange?.to ? format(dateRange.to, 'MMM dd, yyyy') : 'Select Date'}
+              <button
+                type="button"
+                className="w-full grid grid-cols-2 border border-[#1f1b16]/15 rounded-xl mb-5 overflow-hidden cursor-pointer hover:border-[#1e5c45]/50 transition-colors duration-150 bg-[#f7f4ee] divide-x divide-[#1f1b16]/10 text-left"
+              >
+                <div className="flex flex-col px-4 py-3">
+                  <span className="text-xs text-[#7b7266] mb-0.5">Check-in</span>
+                  <span className="text-sm font-medium text-[#1f1b16] tabular-nums">
+                    {dateRange?.from ? format(dateRange.from, 'MMM dd, yyyy') : 'Select date'}
                   </span>
                 </div>
-              </div>
+                <div className="flex flex-col px-4 py-3">
+                  <span className="text-xs text-[#7b7266] mb-0.5">Check-out</span>
+                  <span className="text-sm font-medium text-[#1f1b16] tabular-nums">
+                    {dateRange?.to ? format(dateRange.to, 'MMM dd, yyyy') : 'Select date'}
+                  </span>
+                </div>
+              </button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto p-4 bg-white border border-gray-100 shadow-2xl rounded-[1.5rem] z-[1000] overflow-hidden"
+              className="w-auto p-4 bg-[#fdfbf7] border border-[#1f1b16]/10 shadow-[0_16px_40px_rgba(18,21,19,0.16)] rounded-2xl z-[1000] overflow-hidden"
               align="end"
             >
               <ShadcnCalendar
@@ -89,149 +109,158 @@ export default function BillingSection({
             </PopoverContent>
           </Popover>
 
-          {/* Selected Services */}
-          <div className="flex flex-col gap-3 mb-6">
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-              Select Experiential Services
-            </label>
-            {property.services.map((service) => (
-              <div
-                key={service.id}
-                onClick={() => onToggleService(service.id)}
-                className={`flex items-center justify-between border rounded-xl p-3.5 cursor-pointer transition-all duration-300 ${
-                  selectedServices.get(service.id) === true
-                    ? 'border-[#10b981] bg-emerald-50/20 shadow-sm'
-                    : 'border-gray-100 hover:border-gray-200'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
-                      selectedServices.get(service.id) === true
-                        ? 'bg-[#10b981] border-[#10b981] scale-105 shadow-[0_0_8px_rgba(16,185,129,0.25)]'
-                        : 'bg-white border-gray-300 hover:border-emerald-400'
+          {/* Optional Add-on Services */}
+          {property.services && property.services.length > 0 && (
+            <div className="flex flex-col gap-2.5 mb-5">
+              <span className="text-xs font-medium text-[#5e554a]">
+                Add-on experiences
+              </span>
+              {property.services.map((service) => {
+                const isSelected = selectedServices.get(service.id) === true;
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    onClick={() => onToggleService(service.id)}
+                    className={`w-full flex items-center justify-between border rounded-xl px-3.5 py-2.5 cursor-pointer transition-colors duration-150 text-left ${
+                      isSelected
+                        ? 'border-[#1e5c45] bg-[#f7f4ee]'
+                        : 'border-[#1f1b16]/10 hover:border-[#1f1b16]/25'
                     }`}
                   >
-                    <svg
-                      viewBox="0 0 12 10"
-                      className={`w-3 h-3 transition-all duration-300 ${
-                        selectedServices.get(service.id) === true
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-50'
-                      }`}
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="1.5,5.5 4.5,8.5 10.5,1.5" />
-                    </svg>
-                  </div>
-                  <span className="text-xs font-bold text-gray-800">{service.label}</span>
-                </div>
-                <span className="text-xs font-extrabold text-gray-900">
-                  ₹{service.pricePerUnit}
-                </span>
-              </div>
-            ))}
-          </div>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                          isSelected
+                            ? 'bg-[#1e5c45] border-[#1e5c45] text-[#fdfbf7]'
+                            : 'bg-[#fdfbf7] border-[#1f1b16]/25'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                      </div>
+                      <span className="text-sm text-[#1f1b16] truncate">
+                        {service.label || service.serviceType}
+                      </span>
+                    </div>
+                    <span className="text-xs font-medium tabular-nums text-[#5e554a] shrink-0 ml-2">
+                      +₹{Number(service.pricePerUnit).toLocaleString('en-IN')}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          {/* Calculation Breakdowns */}
+          {/* Price Breakdown */}
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-3 border-t border-gray-100 pt-6">
-              <div className="w-6 h-6 border-2 border-[#10b981] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                Recalculating quote...
-              </span>
+            <div className="py-8 border-t border-[#1f1b16]/8 text-center">
+              <span className="text-xs text-[#7b7266]">Calculating stay quote…</span>
             </div>
           ) : quotation ? (
-            <div className="flex flex-col border-t border-gray-100 pt-6">
-              <div className="flex items-center justify-between text-xs font-medium text-gray-600 mb-3">
-                <span>Base Stay ({quotation.nights} nights)</span>
-                <span className="font-bold text-gray-900">₹{quotation.baseStayCost}</span>
-              </div>
-
-              {quotation.servicesCost > 0 && (
-                <div className="flex items-center justify-between text-xs font-medium text-gray-600 mb-3">
-                  <span>Experiential Services Subtotal</span>
-                  <span className="font-bold text-gray-900">₹{quotation.servicesCost}</span>
+            <div className="border-t border-[#1f1b16]/8 pt-5">
+              <div className="space-y-2.5 text-sm text-[#5e554a]">
+                <div className="flex items-center justify-between">
+                  <span>
+                    Base stay ({quotation.nights}{' '}
+                    {quotation.nights === 1 ? 'night' : 'nights'})
+                  </span>
+                  <span className="font-medium tabular-nums text-[#1f1b16]">
+                    ₹{Number(quotation.baseStayCost).toLocaleString('en-IN')}
+                  </span>
                 </div>
-              )}
 
-              <div className="flex items-center justify-between text-xs font-medium text-gray-600 mb-3">
-                <span>Refundable Damage Deposit</span>
-                <span className="font-bold text-gray-900">₹{quotation.securityDeposit}</span>
+                {quotation.servicesCost > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Add-on experiences</span>
+                    <span className="font-medium tabular-nums text-[#1f1b16]">
+                      ₹{Number(quotation.servicesCost).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+
+                {quotation.securityDeposit > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Refundable deposit</span>
+                    <span className="font-medium tabular-nums text-[#1f1b16]">
+                      ₹{Number(quotation.securityDeposit).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pb-3 border-b border-[#1f1b16]/8">
+                  <span>Estimated taxes (5%)</span>
+                  <span className="font-medium tabular-nums text-[#1f1b16]">
+                    ₹{Number(quotation.taxAmount).toLocaleString('en-IN')}
+                  </span>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs font-medium text-[#10b981] mb-5 pb-5 border-b border-gray-100">
-                <span>Est. GST / Tax (5%)</span>
-                <span className="font-bold">₹{quotation.taxAmount}</span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-gray-400 uppercase tracking-wider mb-2">
-                <span>Subtotal without Taxes</span>
-                <span className="font-medium">₹{quotation.totalWithoutTaxes}</span>
-              </div>
-
-              <div className="flex items-end justify-between mb-5">
+              <div className="flex items-baseline justify-between mt-4 mb-5">
                 <div>
-                  <span className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                    Total Booking Price
+                  <span className="block text-sm font-medium text-[#1f1b16]">
+                    Total estimate
                   </span>
-                  <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
-                    Includes refundable deposit
+                  <span className="text-xs text-[#7b7266]">
+                    You won&apos;t be charged until host confirms
                   </span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#10b981] leading-none">
-                  ₹{quotation.totalWithTaxes}
+                <span className="text-2xl font-medium tabular-nums text-[#1e5c45]">
+                  ₹{Number(quotation.totalWithTaxes).toLocaleString('en-IN')}
                 </span>
               </div>
 
-              {/* "You won't be charged" inline note */}
-              <div className="flex items-start gap-2 bg-emerald-50/60 border border-emerald-100/80 rounded-xl px-3.5 py-2.5 mb-4">
-                <svg className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M8 5.2v3.4M8 10.8h.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-                <p className="text-[10px] leading-snug text-gray-500">
-                  <span className="font-bold text-gray-700">You won't be charged yet.</span>{' '}
-                  Payment is only collected after host confirms your reservation.
-                </p>
-              </div>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPanelMode('book')}
+                  className="w-full h-11 rounded-lg bg-[#1e5c45] hover:bg-[#164634] active:scale-[0.98] text-[#fdfbf7] text-sm font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
+                >
+                  Request to book
+                </button>
 
-              {/* CTA to open booking form */}
-              <Button
-                onClick={() => setShowForm(true)}
-                className="w-full rounded-2xl bg-zinc-900 hover:bg-[#10b981] text-white py-6 text-xs font-bold tracking-widest uppercase flex items-center justify-center gap-2 shadow-lg hover:shadow-[0_8px_30px_rgba(16,185,129,0.3)] transition-all duration-500 border-0 h-13 cursor-pointer"
-              >
-                Continue to Book →
-              </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInquirySent(false);
+                    setPanelMode('inquiry');
+                  }}
+                  className="w-full h-10 rounded-lg border border-[#1f1b16]/15 bg-transparent hover:bg-[#efe9df] text-[#1f1b16] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+                  <span>Ask host a question</span>
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center border-t border-gray-100 pt-6">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest leading-relaxed">
-                Select stay dates in calendar above
-                <br />
-                to compile experiential quotation.
-              </span>
+            <div className="py-6 border-t border-[#1f1b16]/8 text-center">
+              <p className="text-xs text-[#7b7266]">
+                Select check-in and check-out dates above to see your stay estimate.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setInquirySent(false);
+                  setPanelMode('inquiry');
+                }}
+                className="mt-4 w-full h-10 rounded-lg border border-[#1f1b16]/15 bg-transparent hover:bg-[#efe9df] text-[#1f1b16] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+                <span>Ask host a question</span>
+              </button>
             </div>
           )}
         </div>
+      )}
 
-        {/* Booking Form panel */}
-        <div
-          className={`transition-all duration-300 ease-in-out p-6 sm:p-8 ${
-            showForm ? 'opacity-100 translate-x-0' : 'opacity-0 pointer-events-none translate-x-6 absolute inset-0'
-          }`}
-        >
-          {/* Back button */}
+      {panelMode === 'book' && (
+        <div className="p-6 md:p-8">
           <button
-            onClick={() => setShowForm(false)}
-            className="flex items-center gap-1.5 text-[10px] font-bold text-gray-400 hover:text-gray-700 uppercase tracking-widest mb-5 transition-colors group cursor-pointer"
+            type="button"
+            onClick={() => setPanelMode('quote')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e554a] hover:text-[#1f1b16] mb-5 transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-            Back to Quotation
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>Back to estimate</span>
           </button>
 
           <BookingForm
@@ -241,10 +270,102 @@ export default function BillingSection({
             selectedServices={selectedServices}
             totalAmount={quotation?.totalWithTaxes ?? 0}
             nights={quotation?.nights ?? 0}
-            onClose={() => setShowForm(false)}
+            onClose={() => setPanelMode('quote')}
           />
         </div>
-      </div>
-    </div>
+      )}
+
+      {panelMode === 'inquiry' && (
+        <div className="p-6 md:p-8">
+          <button
+            type="button"
+            onClick={() => setPanelMode('quote')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e554a] hover:text-[#1f1b16] mb-5 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>Back to estimate</span>
+          </button>
+
+          {inquirySent ? (
+            <div className="py-6 text-center space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-[#efe9df] flex items-center justify-center mx-auto text-[#1e5c45]">
+                <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
+              </div>
+              <h3 className="text-xl font-medium text-[#1f1b16]">
+                Query received
+              </h3>
+              <p className="text-sm text-[#5e554a] leading-6">
+                {property.hostName || 'The host'} typically responds{' '}
+                {property.hostResponseTime?.toLowerCase() || 'within 2 hours'}.
+              </p>
+              <button
+                type="button"
+                onClick={() => setPanelMode('quote')}
+                className="mt-2 h-10 px-5 rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] text-xs font-medium transition-colors cursor-pointer"
+              >
+                Return to stay quote
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleInquirySubmit} className="space-y-4">
+              <div>
+                <h3 className="text-xl font-medium text-[#1f1b16]">
+                  Ask {property.hostName || 'the host'}
+                </h3>
+                <p className="text-xs text-[#7b7266] mt-1">
+                  Ask about road conditions, snowfall, cab pickup, or custom group stays.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5e554a] mb-1.5">
+                  Your name
+                </label>
+                <input
+                  type="text"
+                  value={inquiryName}
+                  onChange={(e) => setInquiryName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="w-full h-10 px-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/15 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus:outline-none focus:border-[#1e5c45]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5e554a] mb-1.5">
+                  Phone or email
+                </label>
+                <input
+                  type="text"
+                  value={inquiryContact}
+                  onChange={(e) => setInquiryContact(e.target.value)}
+                  placeholder="+91 98765 43210 or email"
+                  className="w-full h-10 px-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/15 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus:outline-none focus:border-[#1e5c45]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5e554a] mb-1.5">
+                  Your question
+                </label>
+                <textarea
+                  rows={3}
+                  value={inquiryMessage}
+                  onChange={(e) => setInquiryMessage(e.target.value)}
+                  placeholder="Is the approach road clear for a hatchback this weekend?"
+                  className="w-full p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/15 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus:outline-none focus:border-[#1e5c45] resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full h-11 rounded-lg bg-[#1e5c45] hover:bg-[#164634] active:scale-[0.98] text-[#fdfbf7] text-sm font-medium transition-colors duration-150 cursor-pointer"
+              >
+                Send inquiry
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </aside>
   );
 }

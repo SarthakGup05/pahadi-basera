@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Shield, User, Mail, Phone, Users, MessageSquare,
   ChevronRight, Lock, Star, CheckCircle2, Loader2,
-  ChevronDown, Plus, Minus, Baby, PawPrint,
+  ChevronDown, Plus, Minus, Baby, PawPrint, Tag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { PropertyItem } from '@/lib/propertiesData';
 import { useAuth } from '@/hooks/useAuth';
-import AuthModal from '@/components/auth/AuthModal';
 import api from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -123,8 +123,8 @@ export default function BookingForm({
   onSubmit,
   onClose,
 }: BookingFormProps) {
+  const router = useRouter();
   const { user, isAuthenticated } = useAuth();
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [createdBooking, setCreatedBooking] = useState<any>(null);
 
   /* Text fields */
@@ -185,6 +185,59 @@ export default function BookingForm({
   const [isSuccess, setIsSuccess] = useState(false);
   const [errors, setErrors] = useState<Partial<typeof formData & { guests: string }>>({});
 
+  /* Affiliate / Creator Coupon state */
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    creatorName: string;
+    discountPercentage: number;
+  } | null>(null);
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState('');
+
+  const validateAndApplyCoupon = async (rawCode: string, silent = false) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) {
+      setAppliedCoupon(null);
+      setCouponError('');
+      return;
+    }
+    setIsValidatingCoupon(true);
+    setCouponError('');
+    try {
+      const { data } = await api.get(`/api/referrals/validate/${encodeURIComponent(code)}`);
+      if (data?.valid) {
+        setAppliedCoupon({
+          code: data.code,
+          creatorName: data.creatorName,
+          discountPercentage: data.discountPercentage || 5,
+        });
+        setCouponInput(data.code);
+        if (!silent) {
+          toast.success(data.message || `Coupon ${data.code} applied (5% off)!`);
+        }
+      }
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      const msg = err.message || 'Invalid or inactive creator coupon code.';
+      if (!silent) {
+        setCouponError(msg);
+      }
+    } finally {
+      setIsValidatingCoupon(false);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get('ref');
+    if (refParam) {
+      setCouponInput(refParam.toUpperCase());
+      validateAndApplyCoupon(refParam, true);
+    }
+  }, []);
+
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -206,11 +259,6 @@ export default function BookingForm({
     e.preventDefault();
     if (!validate()) return;
 
-    if (!isAuthenticated) {
-      setAuthModalOpen(true);
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       const servicesPayload = selectedServices
@@ -226,15 +274,37 @@ export default function BookingForm({
         selectedServices: servicesPayload,
         specialRequests: formData.specialRequests || undefined,
         guestsCount: totalPeople,
+        referralCode: appliedCoupon?.code || undefined,
+        guestInfo: {
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+        },
       };
 
       const { data } = await api.post('/api/bookings/create-booking', payload);
       setCreatedBooking(data.booking);
       setIsSuccess(true);
-      toast.success('Reservation successfully requested!');
+      toast.success('Stay query submitted! Our team will contact you shortly.');
       onSubmit?.({ ...formData, ...guests });
+      const refCode = data?.booking?.id ? `PB-${String(data.booking.id).slice(0, 8).toUpperCase()}` : '';
+      const finalTotal = data?.booking?.totalCost ?? (appliedCoupon
+        ? Math.max(0, totalAmount - Math.round(property.pricePerNight * nights * (appliedCoupon.discountPercentage / 100)))
+        : totalAmount);
+      const qs = new URLSearchParams({
+        type: 'stay',
+        ref: refCode,
+        title: property.title,
+        checkIn,
+        checkOut,
+        guests: String(totalPeople),
+        total: String(finalTotal),
+        ...(appliedCoupon?.code ? { coupon: appliedCoupon.code } : {}),
+      });
+      router.push(`/thank-you?${qs.toString()}`);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to place booking.');
+      toast.error(err.message || 'Failed to submit stay query.');
     } finally {
       setIsSubmitting(false);
     }
@@ -546,6 +616,63 @@ export default function BookingForm({
         />
       </div>
 
+      {/* Creator / Affiliate Coupon */}
+      <div className="flex flex-col gap-1.5 mb-5">
+        <Label
+          htmlFor="booking-coupon"
+          className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1"
+        >
+          <Tag className="w-3 h-3" /> Creator Coupon Code{' '}
+          <span className="text-gray-300 normal-case font-normal tracking-normal">(optional)</span>
+        </Label>
+        <div className="flex gap-2">
+          <Input
+            id="booking-coupon"
+            type="text"
+            placeholder="e.g. AARAV412"
+            value={couponInput}
+            onChange={(e) => {
+              setCouponInput(e.target.value.toUpperCase());
+              if (couponError) setCouponError('');
+            }}
+            className={`${baseInput} font-mono uppercase tracking-wider flex-1`}
+          />
+          {appliedCoupon ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setAppliedCoupon(null);
+                setCouponInput('');
+                setCouponError('');
+              }}
+              className="h-11 px-4 rounded-xl border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer"
+            >
+              Remove
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isValidatingCoupon || !couponInput.trim()}
+              onClick={() => validateAndApplyCoupon(couponInput)}
+              className="h-11 px-4 rounded-xl border-gray-200 text-xs font-semibold text-gray-800 hover:bg-emerald-50 hover:text-[#10b981] hover:border-emerald-200 cursor-pointer disabled:opacity-40"
+            >
+              {isValidatingCoupon ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Apply'}
+            </Button>
+          )}
+        </div>
+        {appliedCoupon && (
+          <p className="text-[11px] font-medium text-[#10b981] flex items-center gap-1 mt-0.5">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {appliedCoupon.discountPercentage}% affiliate discount applied ({appliedCoupon.creatorName})
+          </p>
+        )}
+        {couponError && (
+          <p className="text-[11px] text-rose-500 font-medium mt-0.5">{couponError}</p>
+        )}
+      </div>
+
       <Separator className="mb-5 bg-gray-100" />
 
       {/* Price mini summary */}
@@ -558,9 +685,17 @@ export default function BookingForm({
           {nights > 0 && (
             <span className="text-xs text-gray-400 font-normal"> × {nights} nights</span>
           )}
+          {appliedCoupon && (
+            <span className="block text-[11px] text-[#10b981] font-medium">
+              Includes {appliedCoupon.discountPercentage}% creator coupon ({appliedCoupon.code})
+            </span>
+          )}
         </div>
         <span className="text-base font-extrabold text-[#10b981]">
-          ₹{totalAmount.toLocaleString('en-IN')}
+          ₹{(appliedCoupon
+            ? Math.max(0, totalAmount - Math.round(property.pricePerNight * nights * (appliedCoupon.discountPercentage / 100)))
+            : totalAmount
+          ).toLocaleString('en-IN')}
         </span>
       </div>
 
@@ -573,11 +708,11 @@ export default function BookingForm({
         {isSubmitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            Securing your stay...
+            Submitting query...
           </>
         ) : (
           <>
-            Request Reservation
+            Submit Stay Query
             <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
           </>
         )}
@@ -596,22 +731,6 @@ export default function BookingForm({
         </div>
       </div>
     </form>
-
-    <AuthModal
-      open={authModalOpen}
-      onOpenChange={setAuthModalOpen}
-      title="Sign In to Reserve"
-      description="Please sign in or create an account to finalize your Basera booking."
-      onSuccess={(u) => {
-        setFormData(prev => ({
-          ...prev,
-          email: u.email || prev.email,
-          firstName: u.fullName ? u.fullName.split(' ')[0] : prev.firstName,
-          lastName: u.fullName ? u.fullName.split(' ').slice(1).join(' ') : prev.lastName,
-          phone: u.phoneNumber || prev.phone,
-        }));
-      }}
-    />
     </>
   );
 }

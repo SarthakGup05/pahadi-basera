@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
-import Banner from '@/components/ui/Banner';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
-import { Loader2, AlertCircle, Share2, Heart } from 'lucide-react';
+import { Loader2, AlertCircle, Share2, Heart, ArrowLeft, Star } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { PropertyItem, defaultProperties } from '@/lib/propertiesData';
 import api from '@/lib/api';
@@ -24,6 +24,7 @@ import AmenitiesSection from '@/components/property-detail/AmenitiesSection';
 import GuidelinesSection from '@/components/property-detail/GuidelinesSection';
 import ReviewsSection from '@/components/property-detail/ReviewsSection';
 import BillingSection from '@/components/property-detail/BillingSection';
+import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
 
 export default function PropertyDetailPage() {
   const params = useParams();
@@ -263,119 +264,151 @@ export default function PropertyDetailPage() {
 
   if (pageLoading) {
     return (
-      <div className="min-h-screen bg-[#fcfbf9] flex flex-col items-center justify-center p-8">
-        <Loader2 className="w-10 h-10 text-emerald-600 animate-spin mb-4" />
-        <p className="text-xs font-bold tracking-widest uppercase text-gray-500">Retrieving Sanctuary...</p>
+      <div className="min-h-screen bg-[#f7f4ee] flex flex-col items-center justify-center p-8">
+        <Loader2 className="w-6 h-6 text-[#1e5c45] animate-spin mb-3" strokeWidth={1.5} />
+        <p className="text-xs font-mono text-[#7b7266]">Loading stay details…</p>
       </div>
     );
   }
 
   if (notFound || !property) {
     return (
-      <div className="min-h-screen bg-[#fcfbf9] flex flex-col items-center justify-center p-8 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center text-red-500 mb-4">
-          <AlertCircle className="w-8 h-8" />
+      <div className="min-h-screen bg-[#f7f4ee] flex flex-col items-center justify-center p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-[#efe9df] flex items-center justify-center text-[#1f1b16] mb-4">
+          <AlertCircle className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Homestay Not Found</h2>
-        <p className="text-sm text-gray-500 max-w-md mb-6">
+        <h2 className="text-2xl font-medium text-[#1f1b16] mb-2">
+          Homestay not found
+        </h2>
+        <p className="text-sm text-[#5e554a] max-w-md mb-6">
           The property you requested does not exist or may have been unlisted.
         </p>
-        <Button asChild className="rounded-full bg-zinc-900 hover:bg-emerald-600 text-white px-6 font-bold text-xs">
-          <Link href="/properties">Return to Properties</Link>
+        <Button asChild className="rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] px-5 h-10 text-xs font-medium">
+          <Link href="/properties">Return to stays</Link>
         </Button>
       </div>
     );
   }
 
-  // Dynamic Breadcrumbs
-  const breadcrumbs = [
-    { label: 'Home', href: '/' },
-    { label: 'Himalayan Stays', href: '/properties' },
-    { label: property.location.split(',')[0], href: '/properties' },
-    { label: property.title, isCurrent: true }
-  ];
-
-  const galleryImages = property.images && property.images.length > 0 
-    ? property.images 
+  const galleryImages = property.images && property.images.length > 0
+    ? property.images
     : [property.bgImage || 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=1920&auto=format&fit=crop'];
 
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success('Stay link copied to clipboard');
+    } catch {
+      toast.info('Copy the URL from your browser address bar to share');
+    }
+  };
+
+  const scrollToBooking = () => {
+    const el = document.getElementById('booking-card');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <div className="bg-[#fcfbf9] min-h-screen pb-24 font-sans text-gray-800 antialiased relative">
-      
-      {/* 1. Cinematic Top Header */}
-      <Banner
-        title={property.title}
-        subtitle={property.about}
-        badge={property.badge || undefined}
-        bgImage={property.bgImage}
-        height="lg"
-        overlayOpacity="medium"
-        breadcrumbItems={breadcrumbs}
-      >
-        <div className="flex items-center gap-3">
-          <Button 
-            asChild 
-            variant="outline" 
-            className="rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 px-5 gap-2 transition-all duration-300 h-10 text-xs font-bold uppercase tracking-wider cursor-pointer"
+    <div className="bg-[#f7f4ee] min-h-screen pb-24 lg:pb-16 font-sans text-[#1f1b16] antialiased relative">
+      {/* 1. Immediate Editorial Header */}
+      <header className="max-w-6xl mx-auto px-6 md:px-8 pt-24 md:pt-28 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <Link
+            href="/properties"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#5e554a] hover:text-[#1f1b16] transition-colors duration-150"
           >
-            <Link href="/properties">
-              ← Return to catalog
-            </Link>
-          </Button>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>All Himalayan stays</span>
+          </Link>
 
-          <button
-            type="button"
-            onClick={() => setIsWishlisted(!isWishlisted)}
-            className="flex items-center gap-2 px-4 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-          >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-white'}`} />
-            <span>{isWishlisted ? 'Saved' : 'Save'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 hover:bg-[#efe9df] text-xs font-medium text-[#1f1b16] transition-colors duration-150 cursor-pointer"
+            >
+              <Share2 className="w-4 h-4 text-[#5e554a]" strokeWidth={1.5} />
+              <span>Share</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsWishlisted(!isWishlisted)}
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#fdfbf7] border border-[#1f1b16]/12 hover:bg-[#efe9df] text-xs font-medium text-[#1f1b16] transition-colors duration-150 cursor-pointer"
+            >
+              <Heart
+                className={`w-4 h-4 ${
+                  isWishlisted ? 'fill-[#1e5c45] text-[#1e5c45]' : 'text-[#5e554a]'
+                }`}
+                strokeWidth={1.5}
+              />
+              <span>{isWishlisted ? 'Saved' : 'Save'}</span>
+            </button>
+          </div>
         </div>
-      </Banner>
 
-      {/* 2. AIRBNB SIGNATURE 5-PHOTO BENTO GALLERY */}
-      <PropertyGallery 
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.12] tracking-[-0.02em] font-medium text-[#1f1b16] max-w-3xl">
+          {property.title}
+        </h1>
+        <HeadingUnderline />
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#5e554a]">
+          <span className="font-medium text-[#1f1b16]">{property.location}</span>
+          <span className="text-[#1f1b16]/25">·</span>
+          <span className="font-mono text-xs tabular-nums text-[#7b7266]">
+            {(property.altitude || 2200).toLocaleString()} m
+          </span>
+          <span className="text-[#1f1b16]/25">·</span>
+          <span className="inline-flex items-center gap-1 text-[#1f1b16] font-medium tabular-nums">
+            <Star className="w-3.5 h-3.5 fill-[#1f1b16] text-[#1f1b16]" strokeWidth={1.5} />
+            {property.rating || '4.95'}
+            <span className="text-[#7b7266] font-normal">
+              ({property.reviewsCount || 28} reviews)
+            </span>
+          </span>
+        </div>
+      </header>
+
+      {/* 2. Photo Gallery */}
+      <PropertyGallery
         property={property}
         galleryImages={galleryImages}
         onPhotoClick={setActivePhotoIdx}
       />
 
-      {/* 3. MAIN SPLIT CONTAINER: DETAILS (LEFT) & STICKY BOOKING CARD (RIGHT) */}
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          
-          {/* Left Column: Details, Highlights, Terrain & Policies */}
-          <div className="lg:col-span-7 flex flex-col gap-8">
-            
-            {/* Stay Description Card */}
-            <PropertyDetailsCard property={property} />
-
-            {/* Airbnb Style Stay Highlights */}
-            <StayHighlights property={property} />
-
-            {/* Himalayan Topography, Altitude & Road Access */}
-            <MountainTerrainCard property={property} />
-
-            {/* High-Altitude Amenities */}
-            <AmenitiesSection property={property} />
-
-            {/* Cancellation Timeline */}
-            <CancellationTimeline 
-              policyText={property.cancellationPolicy} 
-              checkInDate={dateRange?.from} 
-            />
-
-            {/* Guidelines & Policies */}
-            <GuidelinesSection property={property} />
-
-            {/* Property Reviews */}
-            <ReviewsSection property={property} reviews={reviews} />
-
+      {/* 3. Main Split Container: Details (Left) & Sticky Booking / Query Card (Right) */}
+      <div className="max-w-6xl mx-auto px-6 md:px-8 mt-8 md:mt-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <ScrollReveal>
+              <PropertyDetailsCard property={property} />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <StayHighlights property={property} />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <MountainTerrainCard property={property} />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <AmenitiesSection property={property} />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <CancellationTimeline
+                policyText={property.cancellationPolicy}
+                checkInDate={dateRange?.from}
+              />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <GuidelinesSection property={property} />
+            </ScrollReveal>
+            <ScrollReveal delay={50}>
+              <ReviewsSection property={property} reviews={reviews} />
+            </ScrollReveal>
           </div>
 
-          {/* Right Column: Sticky Quotation & Booking Calculator Card */}
-          <BillingSection 
+          <BillingSection
             property={property}
             dateRange={dateRange}
             setDateRange={setDateRange}
@@ -384,23 +417,53 @@ export default function PropertyDetailPage() {
             quotation={quotation}
             isLoading={isLoading}
           />
-
         </div>
       </div>
 
-      {/* 4. FULLSCREEN LIGHTBOX SLIDESHOW MODAL */}
+      {/* Mobile Sticky Bottom Action Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#fdfbf7]/95 backdrop-blur-md border-t border-[#1f1b16]/10 px-4 py-3 flex items-center justify-between gap-4">
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-base font-medium tabular-nums text-[#1f1b16]">
+              ₹{(property.pricePerNight || 4500).toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-[#7b7266]">/ night</span>
+          </div>
+          {quotation?.nights ? (
+            <span className="text-xs text-[#5e554a] tabular-nums">
+              Total ₹{Number(quotation.totalWithTaxes).toLocaleString('en-IN')} · {quotation.nights} nights
+            </span>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={scrollToBooking}
+          className="h-10 px-5 rounded-lg bg-[#1e5c45] hover:bg-[#164634] text-[#fdfbf7] text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0"
+        >
+          Book or inquire
+        </button>
+      </div>
+
+      {/* 4. Fullscreen Lightbox Modal */}
       {activePhotoIdx !== null && (
-        <LightboxModal 
+        <LightboxModal
           property={property}
           galleryImages={galleryImages}
           activePhotoIdx={activePhotoIdx}
           onClose={() => setActivePhotoIdx(null)}
-          onPrev={() => setActivePhotoIdx(prev => (prev !== null ? (prev - 1 + galleryImages.length) % galleryImages.length : null))}
-          onNext={() => setActivePhotoIdx(prev => (prev !== null ? (prev + 1) % galleryImages.length : null))}
+          onPrev={() =>
+            setActivePhotoIdx((prev) =>
+              prev !== null ? (prev - 1 + galleryImages.length) % galleryImages.length : null
+            )
+          }
+          onNext={() =>
+            setActivePhotoIdx((prev) =>
+              prev !== null ? (prev + 1) % galleryImages.length : null
+            )
+          }
           onThumbnailClick={setActivePhotoIdx}
         />
       )}
-
     </div>
   );
 }
