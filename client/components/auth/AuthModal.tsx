@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useAuth, AuthUser } from '@/hooks/useAuth';
-import { Lock, Mail, Phone, User, Compass, Sparkles, Loader2 } from 'lucide-react';
+import { Compass, Loader2 } from 'lucide-react';
 
 interface AuthModalProps {
   open: boolean;
@@ -27,8 +27,8 @@ interface AuthModalProps {
 export default function AuthModal({
   open,
   onOpenChange,
-  title = 'Welcome to Pahadi Basera',
-  description = 'Sign in or create an explorer account to reserve chalets, trek expeditions, and manage your journeys.',
+  title = 'Sign in to Pahadi Basera',
+  description = 'Access your bookings, saved stays, and mountain itineraries',
   defaultTab = 'signin',
   onSuccess,
 }: AuthModalProps) {
@@ -91,93 +91,86 @@ export default function AuthModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md w-full bg-white/95 backdrop-blur-2xl border border-stone-200/80 rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] text-stone-850">
-        
-        {/* Header with Mountain Icon */}
-        <DialogHeader className="text-center sm:text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#10b981] mb-1 shadow-sm">
-            <Compass className="w-6 h-6 animate-pulse" />
+      <DialogContent className="max-w-md w-full bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-6 sm:p-8 shadow-[0_8px_24px_rgba(31,27,22,0.08)] text-[#1f1b16]">
+        <DialogHeader className="text-left sm:text-left space-y-2">
+          <div className="w-10 h-10 rounded-[10px] bg-[#efe9df] border border-[#1f1b16]/10 flex items-center justify-center text-[#1e5c45] mb-1">
+            <Compass className="w-5 h-5" strokeWidth={1.5} />
           </div>
-          <DialogTitle className="text-2xl font-light tracking-tight text-stone-900">
-            {title.includes('Pahadi') ? (
-              <>Pahadi <span className="font-semibold text-[#10b981]">Basera</span></>
-            ) : (
-              title
-            )}
+          <DialogTitle className="text-xl font-medium tracking-[-0.01em] text-[#1f1b16]">
+            {title}
           </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500 font-light leading-relaxed">
+          <DialogDescription className="text-sm text-[#5e554a] leading-relaxed">
             {description}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Tab switchers */}
-        <Tabs 
-          value={activeTab} 
-          onValueChange={(v) => setActiveTab(v as 'signin' | 'signup')} 
-          className="mt-4 w-full"
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as 'signin' | 'signup')}
+          className="mt-6 w-full"
         >
-          <TabsList className="grid grid-cols-2 bg-stone-100/80 p-1 rounded-2xl h-11 border border-stone-200/50">
-            <TabsTrigger 
-              value="signin" 
-              className="rounded-xl text-xs font-bold uppercase tracking-wider data-[state=active]:bg-white data-[state=active]:text-stone-900 data-[state=active]:shadow-sm transition-all"
+          <TabsList className="grid grid-cols-2 bg-[#efe9df] p-1 rounded-[12px] h-10 border border-[#1f1b16]/8">
+            <TabsTrigger
+              value="signin"
+              className="rounded-[8px] text-sm font-medium text-[#5e554a] data-[state=active]:bg-[#fdfbf7] data-[state=active]:text-[#1f1b16] data-[state=active]:shadow-[0_1px_2px_rgba(31,27,22,0.06)] transition-colors duration-150"
             >
-              Sign In
+              Sign in
             </TabsTrigger>
-            <TabsTrigger 
-              value="signup" 
-              className="rounded-xl text-xs font-bold uppercase tracking-wider data-[state=active]:bg-white data-[state=active]:text-stone-900 data-[state=active]:shadow-sm transition-all"
+            <TabsTrigger
+              value="signup"
+              className="rounded-[8px] text-sm font-medium text-[#5e554a] data-[state=active]:bg-[#fdfbf7] data-[state=active]:text-[#1f1b16] data-[state=active]:shadow-[0_1px_2px_rgba(31,27,22,0.06)] transition-colors duration-150"
             >
-              Create Account
+              Create account
             </TabsTrigger>
           </TabsList>
 
-          {/* 1. SIGN IN TAB */}
-          <TabsContent value="signin" className="mt-5 space-y-4">
+          <TabsContent value="signin" className="mt-6">
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#10b981]" /> Email Address
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-login-email" className="text-[13px] font-medium text-[#1f1b16]">
+                  Email address
                 </Label>
                 <Input
+                  id="auth-login-email"
                   type="email"
-                  placeholder="explorer@pahadibasera.com"
+                  placeholder="you@example.com"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   required
-                  className="h-11 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981] font-medium"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#10b981]" /> Password
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-login-password" className="text-[13px] font-medium text-[#1f1b16]">
+                  Password
                 </Label>
                 <Input
+                  id="auth-login-password"
                   type="password"
                   placeholder="••••••••"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   required
-                  className="h-11 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981]"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
-              {/* Quick test credentials chips */}
-              <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-stone-400">Quick fill:</span>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs text-[#7b7266]">Demo account</span>
                 <button
                   type="button"
                   onClick={() => fillQuickCredentials('guest1@pahadibasera.com', 'password123')}
-                  className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2 py-0.5 rounded-full font-medium transition cursor-pointer"
+                  className="font-mono text-xs bg-[#efe9df] text-[#1f1b16] hover:bg-[#e5ddd0] border border-[#1f1b16]/10 px-2.5 py-1 rounded-[6px] transition-colors duration-150 cursor-pointer"
                 >
-                  Guest Demo (guest1@pahadibasera.com)
+                  guest1@pahadibasera.com
                 </button>
               </div>
 
               <Button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full h-12 rounded-xl bg-stone-900 hover:bg-[#10b981] text-white text-xs uppercase tracking-widest font-bold border-0 shadow-lg hover:shadow-emerald-500/20 transition-all cursor-pointer mt-2"
+                className="w-full h-11 rounded-[10px] bg-[#1e5c45] hover:bg-[#174836] text-[#fdfbf7] text-sm font-medium border-0 shadow-[0_1px_2px_rgba(31,27,22,0.08)] active:scale-[0.99] transition-[background-color,transform] duration-150 cursor-pointer mt-2"
               >
                 {isLoggingIn ? (
                   <>
@@ -185,96 +178,98 @@ export default function AuthModal({
                     Signing in...
                   </>
                 ) : (
-                  'Sign In'
+                  'Sign in'
                 )}
               </Button>
             </form>
           </TabsContent>
 
-          {/* 2. SIGN UP TAB */}
-          <TabsContent value="signup" className="mt-5 space-y-4">
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#10b981]" /> Full Name
+          <TabsContent value="signup" className="mt-6">
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-reg-name" className="text-[13px] font-medium text-[#1f1b16]">
+                  Full name
                 </Label>
                 <Input
+                  id="auth-reg-name"
                   type="text"
                   placeholder="Aarav Sharma"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
-                  className="h-10 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981] font-medium"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#10b981]" /> Email Address
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-reg-email" className="text-[13px] font-medium text-[#1f1b16]">
+                  Email address
                 </Label>
                 <Input
+                  id="auth-reg-email"
                   type="email"
-                  placeholder="aarav@mountain.com"
+                  placeholder="you@example.com"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   required
-                  className="h-10 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981] font-medium"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#10b981]" /> Phone Number
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-reg-phone" className="text-[13px] font-medium text-[#1f1b16]">
+                  Phone number
                 </Label>
                 <Input
+                  id="auth-reg-phone"
                   type="tel"
                   placeholder="+91 98765 43210"
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
-                  className="h-10 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981]"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
-              <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] uppercase font-bold tracking-widest text-stone-500 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#10b981]" /> Password
+              <div className="space-y-2 text-left">
+                <Label htmlFor="auth-reg-password" className="text-[13px] font-medium text-[#1f1b16]">
+                  Password
                 </Label>
                 <Input
+                  id="auth-reg-password"
                   type="password"
-                  placeholder="Create a secure password"
+                  placeholder="At least 8 characters"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   required
-                  className="h-10 rounded-xl bg-stone-50/80 border-stone-200 text-xs focus-visible:ring-[#10b981]"
+                  className="h-10 rounded-[10px] bg-[#f7f4ee] border-[#1f1b16]/12 text-sm text-[#1f1b16] placeholder:text-[#7b7266]/70 focus-visible:ring-[#1e5c45]/25 focus-visible:border-[#1e5c45]"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={isRegistering}
-                className="w-full h-12 rounded-xl bg-stone-900 hover:bg-[#10b981] text-white text-xs uppercase tracking-widest font-bold border-0 shadow-lg hover:shadow-emerald-500/20 transition-all cursor-pointer mt-3"
+                className="w-full h-11 rounded-[10px] bg-[#1e5c45] hover:bg-[#174836] text-[#fdfbf7] text-sm font-medium border-0 shadow-[0_1px_2px_rgba(31,27,22,0.08)] active:scale-[0.99] transition-[background-color,transform] duration-150 cursor-pointer mt-2"
               >
                 {isRegistering ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Creating Account...
+                    Creating account...
                   </>
                 ) : (
-                  'Create Account'
+                  'Create account'
                 )}
               </Button>
             </form>
           </TabsContent>
         </Tabs>
 
-        <div className="mt-4 pt-3 border-t border-stone-100 text-center">
-          <p className="text-[10px] text-stone-400 font-light flex items-center justify-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#10b981]" /> Slow Travel Sanctuary &bull; 100% Verified Baseras
-          </p>
-          <p className="text-[10px] text-stone-400 mt-2 font-light">
-            Staff & Administrators: Access the <a href="/admin" className="text-stone-600 hover:text-stone-900 underline font-medium">Admin Portal</a>
+        <div className="mt-6 pt-4 border-t border-[#1f1b16]/8 text-left">
+          <p className="text-xs text-[#7b7266]">
+            Staff and administrators:{' '}
+            <a href="/admin" className="text-[#1f1b16] hover:text-[#1e5c45] underline underline-offset-2 font-medium transition-colors duration-150">
+              Admin portal
+            </a>
           </p>
         </div>
-
       </DialogContent>
     </Dialog>
   );

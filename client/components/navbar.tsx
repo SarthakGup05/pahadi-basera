@@ -11,14 +11,12 @@ import {
   Car, 
   Users, 
   BookOpen, 
-  User, 
   LogOut, 
   Shield, 
   CalendarDays,
   Compass
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import AuthModal from '@/components/auth/AuthModal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +32,6 @@ const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [showBanner, setShowBanner] = useState(true);
 
   const { user, isAuthenticated, logout } = useAuth();
@@ -61,7 +58,7 @@ const Navbar = () => {
     }
   }, [mobileMenuOpen]);
 
-  if (pathname?.startsWith('/admin')) return null;
+  if (pathname?.startsWith('/admin') || pathname?.startsWith('/thank-you')) return null;
 
   const navLinks = [
     { name: 'Home', href: '/' },
@@ -71,7 +68,7 @@ const Navbar = () => {
   ];
 
   const servicesDropdown = [
-    { name: 'Taxi & Car Rental', href: '/#taxi', icon: Car },
+    { name: 'Taxi & Car Rental', href: '/#transit-preview', icon: Car, badge: 'Coming soon' },
     { name: 'Travelers Community', href: '/community', icon: Users },
     { name: 'Expedition Blogs', href: '/blog', icon: BookOpen },
   ];
@@ -165,7 +162,7 @@ const Navbar = () => {
                 <ChevronDown className="w-3.5 h-3.5 transition-transform duration-300 group-hover/services:rotate-180 text-gray-400 group-hover/services:text-[#10b981]" />
               </button>
 
-              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-56 opacity-0 translate-y-2 pointer-events-none group-hover/services:opacity-100 group-hover/services:translate-y-0 group-hover/services:pointer-events-auto transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]">
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-64 opacity-0 translate-y-2 pointer-events-none group-hover/services:opacity-100 group-hover/services:translate-y-0 group-hover/services:pointer-events-auto transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]">
                 <div className="absolute -top-4 left-0 w-full h-4 bg-transparent" />
                 
                 <div className="bg-white/95 backdrop-blur-2xl border border-gray-100 rounded-2xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.15)] p-2 flex flex-col gap-1 relative overflow-hidden">
@@ -175,13 +172,19 @@ const Navbar = () => {
                       <Link
                         key={subLink.name}
                         href={subLink.href}
-                        className="group/sub flex items-center justify-between px-3.5 py-2.5 text-[10px] xl:text-[11px] tracking-wider uppercase font-bold whitespace-nowrap text-gray-500 hover:text-[#10b981] hover:bg-emerald-50/50 rounded-xl transition-all duration-300"
+                        className="group/sub flex items-center justify-between gap-2 px-3.5 py-2.5 text-[10px] xl:text-[11px] tracking-wider uppercase font-bold whitespace-nowrap text-gray-500 hover:text-[#10b981] hover:bg-emerald-50/50 rounded-xl transition-all duration-300"
                       >
                         <div className="flex items-center gap-2.5">
                           <Icon className="w-4 h-4 text-gray-400 group-hover/sub:text-[#10b981] transition-colors" />
                           <span>{subLink.name}</span>
                         </div>
-                        <ArrowRight className="w-3 h-3 opacity-0 -translate-x-2 transition-all duration-300 group-hover/sub:opacity-100 group-hover/sub:translate-x-0" />
+                        {subLink.badge ? (
+                          <span className="px-2 py-0.5 rounded-md bg-[#efe9df] text-[#1e5c45] text-[10px] font-medium normal-case tracking-normal shrink-0">
+                            {subLink.badge}
+                          </span>
+                        ) : (
+                          <ArrowRight className="w-3 h-3 opacity-0 -translate-x-2 transition-all duration-300 group-hover/sub:opacity-100 group-hover/sub:translate-x-0" />
+                        )}
                       </Link>
                     );
                   })}
@@ -222,8 +225,8 @@ const Navbar = () => {
           {/* Right Mobile Menu Toggle & Desktop Actions */}
           <div className="flex items-center justify-end relative z-50 flex-shrink-0 w-auto md:w-[280px] gap-2.5">
             
-            {/* Guest Authentication Button or Profile Dropdown */}
-            {isAuthenticated && user ? (
+            {/* Guest Profile Dropdown (shown only if already signed in) */}
+            {isAuthenticated && user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="hidden lg:flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200/80 border border-stone-200 text-stone-850 text-xs font-semibold transition-all cursor-pointer shadow-sm">
@@ -264,18 +267,6 @@ const Navbar = () => {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : (
-              <button
-                onClick={() => setAuthModalOpen(true)}
-                className={`hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[10px] uppercase tracking-wider font-bold transition-all duration-300 shadow-sm cursor-pointer ${
-                  hasDarkText
-                    ? 'bg-stone-900 hover:bg-[#10b981] text-white'
-                    : 'bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-md'
-                }`}
-              >
-                <User className="w-3 h-3" />
-                Sign In
-              </button>
             )}
 
             {/* Desktop Join Community Button */}
@@ -373,10 +364,17 @@ const Navbar = () => {
                       key={subLink.name}
                       href={subLink.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 py-2 text-xs tracking-wider uppercase font-semibold text-gray-600 hover:text-[#10b981] transition-colors"
+                      className="flex items-center justify-between gap-3 py-2 text-xs tracking-wider uppercase font-semibold text-gray-600 hover:text-[#10b981] transition-colors"
                     >
-                      <Icon className="w-4 h-4 text-[#10b981]" />
-                      {subLink.name}
+                      <span className="flex items-center gap-3">
+                        <Icon className="w-4 h-4 text-[#10b981]" />
+                        {subLink.name}
+                      </span>
+                      {subLink.badge && (
+                        <span className="px-2 py-0.5 rounded-md bg-[#efe9df] text-[#1e5c45] text-[10px] font-medium normal-case tracking-normal">
+                          {subLink.badge}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
@@ -417,8 +415,8 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* Mobile Guest Auth & Session */}
-          {isAuthenticated && user ? (
+          {/* Mobile Guest Session (shown only if already signed in) */}
+          {isAuthenticated && user && (
             <div className="mt-4 p-4 rounded-2xl bg-stone-100/80 border border-stone-200/60 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-[#10b981] text-white flex items-center justify-center text-xs font-bold shrink-0">
@@ -445,16 +443,6 @@ const Navbar = () => {
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="mt-4">
-              <button
-                onClick={() => { setMobileMenuOpen(false); setAuthModalOpen(true); }}
-                className="flex items-center justify-center gap-2.5 w-full py-3.5 px-4 bg-stone-900 hover:bg-[#10b981] text-white rounded-xl text-xs uppercase tracking-wider font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer"
-              >
-                <User className="w-4 h-4" />
-                Guest Sign In / Register
-              </button>
-            </div>
           )}
 
           {/* Mobile Join Community Button */}
@@ -470,9 +458,6 @@ const Navbar = () => {
           </div>
         </nav>
       </div>
-
-      {/* Global Auth Modal */}
-      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
     </>
   );
 };
