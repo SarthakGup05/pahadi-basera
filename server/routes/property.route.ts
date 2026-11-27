@@ -11,6 +11,7 @@ import {
   getPropertyById,
   getFeaturedProperties,
   getPopularProperties,
+  getTrendingProperties,
   calculateQuotation,
   getPropertyAvailability,
   checkPropertyAvailability
@@ -24,6 +25,7 @@ router.get('/get-all-properties', getProperties);
 router.get('/search-properties', searchProperties);
 router.get('/featured-properties', getFeaturedProperties);
 router.get('/popular-properties', getPopularProperties);
+router.get('/trending', getTrendingProperties);
 router.get('/get-property/:id', getPropertyById);
 router.get('/:id/availability', getPropertyAvailability);
 router.post('/:id/check-availability', checkPropertyAvailability);

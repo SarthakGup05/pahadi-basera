@@ -433,6 +433,11 @@ export const getPropertyById = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Property not found' });
     }
 
+    // Record visit asynchronously without blocking the response
+    prisma.propertyVisit
+      .create({ data: { propertyId: property.id } })
+      .catch(() => {});
+
     res.status(200).json(property);
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to fetch property', details: error.message });
@@ -476,6 +481,80 @@ export const getPopularProperties = async (req: Request, res: Response) => {
     res.status(200).json(properties);
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to fetch properties', details: error.message });
+  }
+};
+
+// Get most-visited trending properties over recent days, weeks, or months
+export const getTrendingProperties = async (req: Request, res: Response) => {
+  try {
+    const windowParam = String(req.query.window || '7d');
+    const daysMap: Record<string, number> = {
+      '1d': 1,
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+    };
+    const days = daysMap[windowParam] ?? 7;
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    const grouped = await prisma.propertyVisit.groupBy({
+      by: ['propertyId'],
+      where: { visitedAt: { gte: since } },
+      _count: { propertyId: true },
+      orderBy: { _count: { propertyId: 'desc' } },
+      take: 8,
+    });
+
+    const visitCountMap = new Map(
+      grouped.map((row) => [row.propertyId, row._count.propertyId])
+    );
+    const rankedIds = grouped.map((row) => row.propertyId);
+
+    const visitedProperties = rankedIds.length
+      ? await prisma.property.findMany({
+          where: { id: { in: rankedIds }, isActive: true },
+          include: {
+            images: { orderBy: { displayOrder: 'asc' } },
+            services: true,
+            reviews: true,
+          },
+        })
+      : [];
+
+    const byId = new Map(visitedProperties.map((p) => [p.id, p]));
+    const orderedVisited = rankedIds
+      .map((id) => byId.get(id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+      .map((p) => ({
+        ...p,
+        visitCount: visitCountMap.get(p.id) || 0,
+      }));
+
+    if (orderedVisited.length < 8) {
+      const remaining = 8 - orderedVisited.length;
+      const fallback = await prisma.property.findMany({
+        where: {
+          isActive: true,
+          id: { notIn: orderedVisited.map((p) => p.id) },
+        },
+        orderBy: [{ isPopular: 'desc' }, { isFeatured: 'desc' }, { createdAt: 'desc' }],
+        take: remaining,
+        include: {
+          images: { orderBy: { displayOrder: 'asc' } },
+          services: true,
+          reviews: true,
+        },
+      });
+
+      return res.status(200).json([
+        ...orderedVisited,
+        ...fallback.map((p) => ({ ...p, visitCount: 0 })),
+      ]);
+    }
+
+    res.status(200).json(orderedVisited);
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to fetch trending properties', details: error.message });
   }
 };
 
