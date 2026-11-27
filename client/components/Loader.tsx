@@ -2,237 +2,311 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 
+const TARGET_ALTITUDE = 2680;
+
 const Loader = () => {
-    const [isFadeOut, setIsFadeOut] = useState(false);
-    const [isHidden, setIsHidden] = useState(false);
+  const [isExiting, setIsExiting] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
 
-    const progressBarRef = useRef<HTMLDivElement>(null);
-    const progressTextRef = useRef<HTMLSpanElement>(null);
+  const progressLineRef = useRef<HTMLDivElement>(null);
+  const altitudeRef = useRef<HTMLSpanElement>(null);
 
-    useEffect(() => {
-        // Prevent body scrolling while loading
-        document.body.classList.add('loader-active');
-        
-        const duration = 2200; // 2.2 seconds for a deliberate, luxurious pace
-        const startTime = performance.now();
-        let animationFrameId: number;
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      document.body.classList.remove('loader-active');
+      document.body.classList.add('loader-complete');
+      setIsHidden(true);
+      return;
+    }
 
-        const updateProgress = (currentTime: number) => {
-            const elapsed = currentTime - startTime;
-            const t = Math.min(elapsed / duration, 1);
-            
-            // Cubic ease-out calculation for the progress number and bar
-            const easeOutProgress = 1 - Math.pow(1 - t, 3);
-            const currentPercent = easeOutProgress * 100;
+    document.body.classList.add('loader-active');
 
-            // Direct DOM manipulation to avoid high-frequency React state re-renders (ensuring solid 60fps/120fps)
-            if (progressBarRef.current) {
-                progressBarRef.current.style.width = `${currentPercent}%`;
-            }
-            if (progressTextRef.current) {
-                progressTextRef.current.textContent = Math.floor(currentPercent).toString().padStart(2, '0');
-            }
+    const duration = 1400;
+    const startTime = performance.now();
+    let animationFrameId: number;
+    let exitTimer: number | undefined;
+    let unmountTimer: number | undefined;
 
-            if (t < 1) {
-                animationFrameId = requestAnimationFrame(updateProgress);
-            } else {
-                // 1. Trigger Loader Fade Out and Page Reveal simultaneously
-                setTimeout(() => {
-                    setIsFadeOut(true);
-                    document.body.classList.remove('loader-active');
-                    document.body.classList.add('loader-complete');
-                    
-                    // 2. Unmount the loader from DOM once cinematic exit transition completes
-                    setTimeout(() => {
-                        setIsHidden(true);
-                    }, 1000); // Wait for the 1s cinematic exit animation
-                }, 400); // Cozy hold duration at 100%
-            }
-        };
+    const updateProgress = (currentTime: number) => {
+      const elapsed = currentTime - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
 
+      if (progressLineRef.current) {
+        progressLineRef.current.style.transform = `scaleX(${eased})`;
+      }
+      if (altitudeRef.current) {
+        const currentAlt = Math.round(eased * TARGET_ALTITUDE);
+        altitudeRef.current.textContent = currentAlt.toLocaleString('en-IN');
+      }
+
+      if (t < 1) {
         animationFrameId = requestAnimationFrame(updateProgress);
+      } else {
+        exitTimer = window.setTimeout(() => {
+          setIsExiting(true);
+          document.body.classList.remove('loader-active');
+          document.body.classList.add('loader-complete');
 
-        return () => {
-            cancelAnimationFrame(animationFrameId);
-            document.body.classList.remove('loader-active');
-        };
-    }, []);
+          unmountTimer = window.setTimeout(() => {
+            setIsHidden(true);
+          }, 950);
+        }, 180);
+      }
+    };
 
-    if (isHidden) return null;
+    animationFrameId = requestAnimationFrame(updateProgress);
 
-    return (
-        <>
-            <style dangerouslySetInnerHTML={{__html: `
-                /* Lock scroll during loading */
-                .loader-active {
-                    overflow: hidden !important;
-                    height: 100vh !important;
-                }
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      if (exitTimer) window.clearTimeout(exitTimer);
+      if (unmountTimer) window.clearTimeout(unmountTimer);
+      document.body.classList.remove('loader-active');
+    };
+  }, []);
 
-                /* Keyframe for elegant SVG line drawing */
-                @keyframes drawPathPremium {
-                    0% { stroke-dashoffset: 400; opacity: 0; }
-                    20% { opacity: 1; }
-                    100% { stroke-dashoffset: 0; opacity: 1; }
-                }
+  if (isHidden) return null;
 
-                /* Deep Volumetric Pulse */
-                @keyframes glowPulsePremium {
-                    0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.05; }
-                    50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.12; }
-                }
+  return (
+    <>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .loader-active {
+              overflow: hidden !important;
+              height: 100vh !important;
+            }
 
-                /* Letter Spacing & Fade-in for Logo */
-                @keyframes spacingRevealPremium {
-                    0% {
-                        letter-spacing: 0.1;
-                        opacity: 0;
-                        filter: blur(8px);
-                        transform: translateY(15px) scale(0.95);
-                    }
-                    100% {
-                        letter-spacing: 0.35em;
-                        opacity: 1;
-                        filter: blur(0px);
-                        transform: translateY(0) scale(1);
-                    }
-                }
+            @keyframes pb-ridge-draw {
+              0% {
+                stroke-dashoffset: 320;
+                opacity: 0.25;
+              }
+              100% {
+                stroke-dashoffset: 0;
+                opacity: 1;
+              }
+            }
 
-                /* Delicate Fade-in with Delay */
-                @keyframes subtleFadeInPremium {
-                    0% { opacity: 0; transform: translateY(10px); }
-                    100% { opacity: 1; transform: translateY(0); }
-                }
+            @keyframes pb-wordmark-rise {
+              0% {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0);
+              }
+              100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+              }
+            }
 
-                /* SVG Classes */
-                .path-main {
-                    stroke-dasharray: 400;
-                    stroke-dashoffset: 400;
-                    animation: drawPathPremium 2.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                }
-                .path-detail {
-                    stroke-dasharray: 200;
-                    stroke-dashoffset: 200;
-                    animation: drawPathPremium 2.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                    animation-delay: 0.2s;
-                }
-                .path-sun {
-                    stroke-dasharray: 300;
-                    stroke-dashoffset: 300;
-                    animation: drawPathPremium 3s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                    animation-delay: 0.3s;
-                }
+            @keyframes pb-wave-drift {
+              0% {
+                transform: translate3d(0, 0, 0);
+              }
+              50% {
+                transform: translate3d(-24px, 0, 0);
+              }
+              100% {
+                transform: translate3d(0, 0, 0);
+              }
+            }
 
-                .loader-title {
-                    animation: spacingRevealPremium 2s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                }
-                .loader-subtitle {
-                    opacity: 0;
-                    animation: subtleFadeInPremium 1.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                    animation-delay: 0.6s;
-                }
-                .loader-progress {
-                    opacity: 0;
-                    animation: subtleFadeInPremium 1s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                    animation-delay: 1s;
-                }
+            @keyframes pb-page-settle {
+              0% {
+                opacity: 0;
+                transform: translate3d(16px, 0, 0);
+              }
+              100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+              }
+            }
 
-                /* Before loader finishes, keep website content hidden and shifted */
-                body.loader-active main,
-                body.loader-active header,
-                body.loader-active footer {
-                    opacity: 0 !important;
-                    transform: translateY(30px) scale(0.98);
-                    filter: blur(10px);
-                }
+            .pb-ridge-path {
+              stroke-dasharray: 320;
+              stroke-dashoffset: 320;
+              animation: pb-ridge-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
 
-                /* Transition on main website content when loader finishes */
-                body.loader-complete main,
-                body.loader-complete header,
-                body.loader-complete footer {
-                    animation: pageReveal 1.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-                }
+            .pb-wordmark-in {
+              opacity: 0;
+              animation: pb-wordmark-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+            }
 
-                @keyframes pageReveal {
-                    0% { opacity: 0; transform: translateY(30px) scale(0.98); filter: blur(10px); }
-                    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
-                }
-            `}} />
+            .pb-meta-in {
+              opacity: 0;
+              animation: pb-wordmark-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+            }
 
-            {/* Main Fullscreen Overlay */}
-            <div 
-                className={`fixed inset-0 bg-[#fcfbf9] flex flex-col items-center justify-center z-[99999] pointer-events-auto transition-all duration-1000 ease-[cubic-bezier(0.85,0,0.15,1)] overflow-hidden ${
-                    isFadeOut ? 'opacity-0 scale-105 -translate-y-8 blur-md pointer-events-none' : 'opacity-100 scale-100 translate-y-0 blur-0'
-                }`}
+            .pb-wave-bg {
+              animation: pb-wave-drift 4s ease-in-out infinite;
+            }
+
+            body.loader-active main,
+            body.loader-active header,
+            body.loader-active footer {
+              opacity: 0 !important;
+              transform: translate3d(16px, 0, 0);
+            }
+
+            body.loader-complete main,
+            body.loader-complete header,
+            body.loader-complete footer {
+              animation: pb-page-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+          `,
+        }}
+      />
+
+      {/* Packed Layered Wave Curtains (Right-to-Left Sweep) */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden"
+      >
+        {/* Back Wave Layer 3 (#1e5c45 deep pine accent edge) */}
+        <div
+          style={{ transitionDelay: isExiting ? '140ms' : '0ms' }}
+          className={`absolute inset-0 bg-[#e3dacb] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            isExiting ? '-translate-x-[115%]' : 'translate-x-0'
+          }`}
+        >
+          <svg
+            viewBox="0 0 120 1000"
+            preserveAspectRatio="none"
+            className="absolute top-0 -right-[95px] h-full w-24 text-[#e3dacb]"
+            fill="currentColor"
+          >
+            <path d="M0,0 L40,0 C95,180 15,340 65,520 C110,690 20,840 70,1000 L0,1000 Z" />
+          </svg>
+        </div>
+
+        {/* Middle Wave Layer 2 (#efe9df warm sand) */}
+        <div
+          style={{ transitionDelay: isExiting ? '70ms' : '0ms' }}
+          className={`absolute inset-0 bg-[#efe9df] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            isExiting ? '-translate-x-[115%]' : 'translate-x-0'
+          }`}
+        >
+          <svg
+            viewBox="0 0 120 1000"
+            preserveAspectRatio="none"
+            className="absolute top-0 -right-[95px] h-full w-24 text-[#efe9df]"
+            fill="currentColor"
+          >
+            <path d="M0,0 L55,0 C15,190 105,360 45,540 C-5,710 95,850 40,1000 L0,1000 Z" />
+          </svg>
+        </div>
+
+        {/* Front Primary Wave Curtain (#f7f4ee) */}
+        <div
+          className={`absolute inset-0 bg-[#f7f4ee] text-[#1f1b16] flex flex-col items-center justify-center px-6 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            isExiting ? '-translate-x-[115%]' : 'translate-x-0 pointer-events-auto'
+          }`}
+        >
+          {/* Trailing Curved Wave Edge on the Right */}
+          <svg
+            viewBox="0 0 120 1000"
+            preserveAspectRatio="none"
+            className="absolute top-0 -right-[95px] h-full w-24 text-[#f7f4ee]"
+            fill="currentColor"
+          >
+            <path d="M0,0 L30,0 C90,210 10,390 75,580 C115,730 25,870 55,1000 L0,1000 Z" />
+          </svg>
+
+          {/* Subtle Horizontal Ridge Waves at Bottom of Screen */}
+          <div className="absolute inset-x-0 bottom-0 h-44 overflow-hidden pointer-events-none opacity-65">
+            <svg
+              viewBox="0 0 1440 200"
+              preserveAspectRatio="none"
+              className="w-[115%] h-full pb-wave-bg"
+              fill="none"
             >
-                {/* 1. Deep Ambient Vignette Background */}
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#f5f2eb_100%)] z-0 pointer-events-none opacity-90" />
-                
-                {/* 2. Deep Forest Ambient Radial Glow */}
-                <div 
-                    className="absolute top-1/2 left-1/2 w-[600px] h-[600px] bg-emerald-500/5 blur-[120px] rounded-full pointer-events-none z-0"
-                    style={{ animation: 'glowPulsePremium 8s ease-in-out infinite' }}
+              <path
+                d="M0,120 C240,60 480,170 720,110 C960,50 1200,160 1440,100 L1440,200 L0,200 Z"
+                fill="#efe9df"
+              />
+              <path
+                d="M0,145 C300,95 540,185 840,135 C1080,95 1260,175 1440,130 L1440,200 L0,200 Z"
+                fill="#e6dfd2"
+              />
+              <path
+                d="M0,120 C240,60 480,170 720,110 C960,50 1200,160 1440,100"
+                stroke="#1e5c45"
+                strokeOpacity="0.18"
+                strokeWidth="1.25"
+              />
+            </svg>
+          </div>
+
+          {/* Center Brand & Elevation Ascent */}
+          <div className="relative z-10 w-full max-w-sm flex flex-col items-center text-center">
+            <svg
+              width="128"
+              height="56"
+              viewBox="0 0 128 56"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="mb-6"
+            >
+              <path
+                d="M8 48 L42 16 L66 36 L88 12 L120 48"
+                stroke="#1f1b16"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pb-ridge-path"
+              />
+              <path
+                d="M34 48 L56 26 L78 48"
+                stroke="#1e5c45"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pb-ridge-path"
+              />
+              <line
+                x1="4"
+                y1="48"
+                x2="124"
+                y2="48"
+                stroke="#1f1b16"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+              />
+            </svg>
+
+            <h1 className="pb-wordmark-in text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#1f1b16]">
+              Pahadi Basera
+            </h1>
+
+            <p className="pb-meta-in text-xs text-[#5e554a] mt-1.5">
+              Mountain homestays across Himachal &amp; Uttarakhand
+            </p>
+
+            <div className="pb-meta-in w-56 mt-8">
+              <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-[#7b7266] mb-2">
+                <span>Elevation</span>
+                <span className="text-[#1f1b16] font-medium">
+                  <span ref={altitudeRef}>0</span> m
+                </span>
+              </div>
+
+              <div className="w-full h-[2px] bg-[#1f1b16]/12 rounded-full overflow-hidden">
+                <div
+                  ref={progressLineRef}
+                  className="w-full h-full bg-[#1e5c45] origin-left"
+                  style={{ transform: 'scaleX(0)' }}
                 />
-
-                {/* 3. Content Center Container */}
-                <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 w-full">
-                    
-                    {/* Minimalist Fine-Line Mountains & Sun SVG */}
-                    <svg 
-                        width="120" 
-                        height="80" 
-                        viewBox="0 0 120 80" 
-                        fill="none" 
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="drop-shadow-[0_4px_12px_rgba(16,185,129,0.12)] mb-2"
-                    >
-                        {/* Back Sun */}
-                        <circle cx="75" cy="35" r="16" stroke="#10b981" strokeWidth="0.5" strokeOpacity="0.4" strokeDasharray="2 4" className="path-sun" />
-                        {/* Secondary Peak */}
-                        <path d="M55 65 L82 35 L108 65" stroke="#047857" strokeWidth="0.75" strokeLinecap="round" strokeLinejoin="round" className="path-detail" />
-                        {/* Main Peak */}
-                        <path d="M15 65 L52 20 L88 65" stroke="#10b981" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="path-main" />
-                        {/* Fine Ridge line Detail */}
-                        <path d="M52 20 L56 36 L50 50 L55 65" stroke="#34d399" strokeWidth="0.5" strokeOpacity="0.8" strokeLinecap="round" strokeLinejoin="round" className="path-detail" />
-                        {/* Base Line */}
-                        <line x1="5" y1="65" x2="115" y2="65" stroke="rgba(16, 185, 129, 0.2)" strokeWidth="0.5" strokeLinecap="round" />
-                    </svg>
-
-                    {/* Logo Typography */}
-                    <h1 className="loader-title text-2xl sm:text-3xl font-light tracking-[0.35em] text-stone-900 mt-6 uppercase whitespace-nowrap drop-shadow-sm">
-                        Pahadi <span className="font-semibold text-[#10b981] drop-shadow-[0_2px_8px_rgba(16,185,129,0.15)]">Basera</span>
-                    </h1>
-
-                    {/* Tagline */}
-                    <p className="loader-subtitle text-[9px] sm:text-[10px] tracking-[0.3em] text-stone-500 font-semibold uppercase mt-4">
-                        Bespoke Himalayan Retreats
-                    </p>
-
-                    {/* 4. Ultra-Premium Progress Indicator */}
-                    <div className="loader-progress flex flex-col items-center mt-12 w-48">
-                        {/* Animated Counter */}
-                        <div className="text-[10px] font-mono tracking-widest text-[#10b981] mb-3 flex items-center gap-2">
-                            <span ref={progressTextRef} className="w-8 text-right">00</span>
-                            <span className="text-stone-400">%</span>
-                        </div>
-                        
-                        {/* Hairline Progress Bar */}
-                        <div className="w-full h-[1px] bg-stone-200/80 rounded-full relative overflow-visible">
-                            <div 
-                                ref={progressBarRef}
-                                className="absolute top-1/2 -translate-y-1/2 left-0 h-[1px] bg-gradient-to-r from-emerald-600 to-[#10b981] rounded-full"
-                                style={{ width: '0%' }}
-                            >
-                                {/* Glowing leading tip */}
-                                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-[#10b981] rounded-full blur-[2px] shadow-[0_0_10px_#10b981]" />
-                            </div>
-                        </div>
-                    </div>
-                    
-                </div>
+              </div>
             </div>
-        </>
-    );
+          </div>
+        </div>
+      </div>
+    </>
+  );
 };
 
 export default Loader;

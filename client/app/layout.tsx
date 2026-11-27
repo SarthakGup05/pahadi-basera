@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import Loader from "@/components/Loader";
+import CustomCursor from "@/components/CustomCursor";
+import ClickMicroInteraction from "@/components/ui/ClickMicroInteraction";
+import UtilityRail from "@/components/ui/UtilityRail";
 import { Toaster } from "@/components/ui/sonner";
 
 
-const inter = Inter({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
@@ -25,11 +35,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      className={`${instrumentSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col loader-active" suppressHydrationWarning>
         <Loader />
+        <CustomCursor />
+        <ClickMicroInteraction />
+        <UtilityRail />
         <Toaster position="top-right" richColors />
         <Navbar />
         <main className="flex-1">
