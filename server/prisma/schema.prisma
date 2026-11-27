@@ -81,10 +81,12 @@ model User {
 
   // --- Creator & KYC Profile ---
   fullName            String?
+  creatorHandle       String?
   bio                 String?   @db.Text
   avatarUrl           String?
   socialProfile       String?   // Instagram / YouTube / Portfolio link
-  aadhaarNumber       String?   // Last 4 or masked Aadhaar for DigiLocker reference
+  aadhaarNumber       String?   // Last 4 or masked Aadhaar for reference
+  kycDocumentUrl      String?   // Manually uploaded KYC document URL for Super Admin review
   digilockerVerified  Boolean   @default(false)
   kycVerifiedAt       DateTime?
 
@@ -188,6 +190,17 @@ model Property {
   services Service[] // Modular add-ons (Kitchen, Cook, Guide) [cite: 40, 67]
   reviews  Review[]
   bookings Booking[]
+  visits   PropertyVisit[]
+}
+
+model PropertyVisit {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  visitedAt  DateTime @default(now())
+
+  @@index([propertyId, visitedAt])
+  @@index([visitedAt])
 }
 
 // Property Images (For AWS S3 / CloudFront media galleries) 
