@@ -1,4 +1,5 @@
-import { Request, Response } from 'express';
+import crypto from 'crypto';
+import { Response } from 'express';
 import { prisma } from '../db/prisma.js';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 
@@ -12,29 +13,42 @@ function generateReferralCode(name: string): string {
   return `${cleanName}${randomSuffix}`;
 }
 
-// Automated DigiLocker / Aadhaar Verification Endpoint
+// Manual Creator Onboarding & KYC Document Submission Endpoint
 export const verifyAadhaarDigilocker = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.userId;
-    if (!userId) {
-      return res.status(401).json({ error: 'Authentication required to apply for Creator status.' });
-    }
 
     const { 
-      fullName, 
+      fullName,
+      creatorHandle,
+      email,
+      phoneNumber,
       aadhaarNumber, 
+      kycDocumentUrl,
       socialProfile, 
       bio, 
+      avatarUrl,
       upiId,
-      otp 
     } = req.body;
 
     if (!fullName || !aadhaarNumber) {
-      return res.status(400).json({ error: 'Full name and Aadhaar number are mandatory for verification.' });
+      return res.status(400).json({ error: 'Full legal name and 12-digit ID number are mandatory for KYC.' });
+    }
+
+    if (!socialProfile || !String(socialProfile).trim()) {
+      return res.status(400).json({ error: 'Instagram handle or social profile is required.' });
+    }
+
+    if (!kycDocumentUrl || !String(kycDocumentUrl).trim()) {
+      return res.status(400).json({ error: 'Please upload your KYC identity document for Super Admin review.' });
+    }
+
+    if (!upiId || !String(upiId).includes('@')) {
+      return res.status(400).json({ error: 'A valid UPI ID (e.g. name@upi) is required for creator payouts.' });
     }
 
     // Clean Aadhaar (strip whitespace/dashes)
-    const cleanAadhaar = aadhaarNumber.replace(/[\s-]/g, '');
+    const cleanAadhaar = String(aadhaarNumber).replace(/[\s-]/g, '');
 
     // Validate 12-digit Indian Aadhaar standard format
     if (!/^\d{12}$/.test(cleanAadhaar)) {
@@ -43,65 +57,86 @@ export const verifyAadhaarDigilocker = async (req: AuthRequest, res: Response) =
       });
     }
 
-    // Check if user is already verified
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId }
-    });
-
-    if (!existingUser) {
-      return res.status(404).json({ error: 'User profile not found.' });
-    }
-
-    // Generate or retain unique referral code
-    let referralCode = existingUser.referralCode;
-    if (!referralCode) {
-      let unique = false;
-      while (!unique) {
-        const candidate = generateReferralCode(fullName);
-        const check = await prisma.user.findUnique({ where: { referralCode: candidate } });
-        if (!check) {
-          referralCode = candidate;
-          unique = true;
-        }
-      }
-    }
-
     // Masked Aadhaar for storage privacy (e.g. "XXXXXXXX9823")
     const maskedAadhaar = `XXXXXXXX${cleanAadhaar.slice(-4)}`;
+    const normalizedHandle = creatorHandle
+      ? String(creatorHandle).replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '').toLowerCase()
+      : String(fullName).toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').slice(0, 24);
 
-    // Set Creator application to PENDING awaiting Super Admin approval
+    let targetUser = userId
+      ? await prisma.user.findUnique({ where: { id: userId } })
+      : null;
+
+    if (!targetUser) {
+      const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      const normalizedPhone = typeof phoneNumber === 'string' ? phoneNumber.trim() : '';
+
+      if (!normalizedEmail || !normalizedPhone) {
+        return res.status(400).json({ error: 'Email address and phone number are required for creator onboarding.' });
+      }
+
+      targetUser = await prisma.user.findFirst({
+        where: {
+          OR: [{ email: normalizedEmail }, { phoneNumber: normalizedPhone }]
+        }
+      });
+
+      if (!targetUser) {
+        targetUser = await prisma.user.create({
+          data: {
+            email: normalizedEmail,
+            phoneNumber: normalizedPhone,
+            fullName: fullName.trim(),
+            creatorHandle: normalizedHandle,
+            password: crypto.randomBytes(32).toString('hex'),
+            role: 'GUEST',
+            kycStatus: 'PENDING',
+          }
+        });
+      }
+    }
+
+    // Set Creator application to PENDING awaiting manual Super Admin document review
     const updatedUser = await prisma.user.update({
-      where: { id: userId },
+      where: { id: targetUser.id },
       data: {
         fullName: fullName.trim(),
-        bio: bio ? bio.trim() : null,
-        socialProfile: socialProfile ? socialProfile.trim() : null,
+        creatorHandle: normalizedHandle,
+        bio: bio ? String(bio).trim() : null,
+        avatarUrl: avatarUrl ? String(avatarUrl).trim() : targetUser.avatarUrl,
+        socialProfile: String(socialProfile).trim(),
         aadhaarNumber: maskedAadhaar,
-        digilockerVerified: true,
+        kycDocumentUrl: String(kycDocumentUrl).trim(),
+        digilockerVerified: false,
         kycStatus: 'PENDING',
-        // Role remains GUEST until Super Admin approves onboarding
-        role: existingUser.role === 'ADMIN' ? 'ADMIN' : 'GUEST',
-        upiId: upiId ? upiId.trim() : null
+        // Strict compliance: Role remains GUEST until Super Admin manually approves documents
+        role: targetUser.role === 'ADMIN' ? 'ADMIN' : 'GUEST',
+        upiId: String(upiId).trim()
       }
     });
 
-    // Notify Super Admin of incoming creator application
+    // Notify Super Admin of incoming manual KYC document submission
     await prisma.notification.create({
       data: {
-        title: 'New Creator Onboarding Application',
-        desc: `${fullName} has submitted DigiLocker verification. Awaiting Super Admin review and onboarding approval.`,
+        title: 'Creator KYC Document Submitted',
+        desc: `${fullName.trim()} (@${normalizedHandle}) uploaded KYC documents & UPI (${String(upiId).trim()}) for Super Admin compliance review.`,
         type: 'kyc',
         unread: true
       }
     });
 
     return res.status(200).json({
-      message: 'DigiLocker verification submitted! Your application is awaiting Super Admin review and onboarding approval.',
+      message: 'KYC documents submitted! Your creator account is under Super Admin review.',
       status: 'PENDING',
       user: {
         id: updatedUser.id,
         email: updatedUser.email,
         fullName: updatedUser.fullName,
+        creatorHandle: updatedUser.creatorHandle,
+        socialProfile: updatedUser.socialProfile,
+        aadhaarNumber: updatedUser.aadhaarNumber,
+        kycDocumentUrl: updatedUser.kycDocumentUrl,
+        upiId: updatedUser.upiId,
         role: updatedUser.role,
         kycStatus: updatedUser.kycStatus,
         isVerified: false,
@@ -110,28 +145,32 @@ export const verifyAadhaarDigilocker = async (req: AuthRequest, res: Response) =
     });
   } catch (error: any) {
     return res.status(500).json({ 
-      error: 'Automated KYC verification failed. Please try again.',
+      error: 'KYC document submission failed. Please try again.',
       details: error.message 
     });
   }
 };
 
-// Check current user KYC & Creator status
+// Check current user KYC & Creator status (by JWT or ?email=)
 export const getKycStatus = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.userId;
-    if (!userId) {
-      return res.status(401).json({ error: 'Authentication required' });
+    const emailQuery = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
+
+    if (!userId && !emailQuery) {
+      return res.status(401).json({ error: 'Authentication or email query required' });
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: userId ? { id: userId } : { email: emailQuery },
       select: {
         id: true,
         email: true,
         fullName: true,
+        creatorHandle: true,
         role: true,
         kycStatus: true,
+        kycDocumentUrl: true,
         digilockerVerified: true,
         socialProfile: true,
         referralCode: true,
