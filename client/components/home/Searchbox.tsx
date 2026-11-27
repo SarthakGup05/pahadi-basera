@@ -2,22 +2,17 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Search, 
-  MapPin, 
-  Calendar, 
-  Users, 
-  Plus, 
-  Minus, 
-  Sparkles,
+import {
+  Search,
+  Plus,
+  Minus,
   CloudSnow,
   Flame,
   Trees,
   Waves,
   Dog,
   Laptop,
-  Compass,
-  X
+  X,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as ShadcnCalendar } from '@/components/ui/calendar';
@@ -25,65 +20,61 @@ import { DateRange } from 'react-day-picker';
 import { format, addDays, differenceInCalendarDays } from 'date-fns';
 
 const SUGGESTED_REGIONS = [
-  { name: 'Chopta', state: 'Uttarakhand', altitude: '2,680m', tag: 'Snow & Treks' },
-  { name: 'Jibhi', state: 'Himachal Pradesh', altitude: '1,600m', tag: 'Pine Forest & Waterfalls' },
-  { name: 'Manali', state: 'Himachal Pradesh', altitude: '2,050m', tag: 'Alpine Valley' },
-  { name: 'Munsiyari', state: 'Uttarakhand', altitude: '2,200m', tag: 'Panchachuli Peaks' },
-  { name: 'Dharamshala', state: 'Himachal Pradesh', altitude: '1,457m', tag: 'Dhauladhar Views' },
-  { name: 'Kasol & Tosh', state: 'Himachal Pradesh', altitude: '1,580m', tag: 'Parvati River' }
+  { name: 'Chopta', state: 'Uttarakhand', altitude: '2,680 m', tag: 'Snow & Treks' },
+  { name: 'Jibhi', state: 'Himachal Pradesh', altitude: '1,600 m', tag: 'Pine Forest & Waterfalls' },
+  { name: 'Manali', state: 'Himachal Pradesh', altitude: '2,050 m', tag: 'Alpine Valley' },
+  { name: 'Munsiyari', state: 'Uttarakhand', altitude: '2,200 m', tag: 'Panchachuli Peaks' },
+  { name: 'Dharamshala', state: 'Himachal Pradesh', altitude: '1,457 m', tag: 'Dhauladhar Views' },
+  { name: 'Kasol & Tosh', state: 'Himachal Pradesh', altitude: '1,580 m', tag: 'Parvati River' },
 ];
 
 const HIMALAYAN_VIBES = [
-  { label: 'Bukhari Fireplaces', icon: Flame, query: 'bukhari' },
-  { label: 'Snow Peaks (2,400m+)', icon: CloudSnow, query: 'snow' },
-  { label: 'Pine Forests', icon: Trees, query: 'forest' },
-  { label: 'Riverside Streams', icon: Waves, query: 'riverside' },
-  { label: 'Pet Friendly', icon: Dog, query: 'pet' },
-  { label: 'Work from Mountains', icon: Laptop, query: 'workation' },
+  { label: 'Bukhari fireplaces', icon: Flame, query: 'bukhari' },
+  { label: 'Snow peaks (2,400 m+)', icon: CloudSnow, query: 'snow' },
+  { label: 'Pine forests', icon: Trees, query: 'forest' },
+  { label: 'Riverside streams', icon: Waves, query: 'riverside' },
+  { label: 'Pet friendly', icon: Dog, query: 'pet' },
+  { label: 'Work from mountains', icon: Laptop, query: 'workation' },
 ];
 
-const LIVE_HIMALAYAN_UPDATES = [
-  { text: 'Chopta: Fresh snowfall reported at Tungnath ridge • Bukhari heaters active', icon: '❄️' },
-  { text: 'Munsiyari: Clear dark sky celestial Milky Way view forecast tonight', icon: '✨' },
-  { text: 'Jibhi: Riverside cedar chalets reporting crystal blue streams & 14°C sunny afternoons', icon: '🌲' },
-  { text: 'Manali: All-weather 4x4 road clear • 84% weekend chalets booked', icon: '🚗' },
+const RIDGE_CONDITIONS = [
+  { region: 'Chopta', elevation: '2,680 m', note: 'Fresh snow on Tungnath ridge, bukhari heaters active' },
+  { region: 'Munsiyari', elevation: '2,200 m', note: 'Clear dark sky forecast tonight across Panchachuli' },
+  { region: 'Jibhi', elevation: '1,600 m', note: 'Riverside cedar chalets open, 14°C afternoon sun' },
+  { region: 'Manali', elevation: '2,050 m', note: 'All-weather road clear, 86% of weekend chalets booked' },
 ];
 
 const SearchBox = () => {
   const router = useRouter();
 
-  // Search State
   const [activeTab, setActiveTab] = useState<'where' | 'dates' | 'who' | null>(null);
   const [location, setLocation] = useState('');
   const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
-  
-  // Date Picker State using DateRange (default: upcoming weekend)
+
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
     from: addDays(new Date(), 3),
-    to: addDays(new Date(), 6)
+    to: addDays(new Date(), 6),
   }));
 
-  // Guest counters
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [pets, setPets] = useState(0);
 
-  // Live Ticker rotation
-  const [tickerIndex, setTickerIndex] = useState(0);
+  const [conditionIndex, setConditionIndex] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTickerIndex((prev) => (prev + 1) % LIVE_HIMALAYAN_UPDATES.length);
-    }, 4500);
+      setConditionIndex((prev) => (prev + 1) % RIDGE_CONDITIONS.length);
+    }, 5000);
     return () => clearInterval(timer);
   }, []);
 
   const totalGuests = adults + children;
-  const nights = dateRange?.from && dateRange?.to
-    ? Math.max(1, differenceInCalendarDays(dateRange.to, dateRange.from))
-    : 0;
+  const nights =
+    dateRange?.from && dateRange?.to
+      ? Math.max(1, differenceInCalendarDays(dateRange.to, dateRange.from))
+      : 0;
 
-  // Preset quick date helpers
   const applyPreset = (type: 'thisWeekend' | 'nextWeekend' | 'oneWeek') => {
     const today = new Date();
     const day = today.getDay();
@@ -101,7 +92,6 @@ const SearchBox = () => {
     }
   };
 
-  // Real Search Router
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (location.trim()) params.set('location', location.trim());
@@ -124,11 +114,12 @@ const SearchBox = () => {
     }
   };
 
-  return (
-    <div className="w-full max-w-[860px] mx-auto transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] px-3 relative z-30">
+  const currentCondition = RIDGE_CONDITIONS[conditionIndex];
 
-      {/* ── 1. MOUNTAIN TRAVEL VIBE CHIPS (Airbnb / MMT Style) ── */}
-      <div className="hidden sm:flex items-center justify-center gap-2 mb-3.5 flex-wrap">
+  return (
+    <div className="w-full relative z-30">
+      {/* Stay filter tabs */}
+      <div className="hidden sm:flex items-center gap-2 mb-3 flex-wrap">
         {HIMALAYAN_VIBES.map((vibe) => {
           const Icon = vibe.icon;
           const isSelected = selectedVibe === vibe.query;
@@ -137,73 +128,74 @@ const SearchBox = () => {
               key={vibe.query}
               type="button"
               onClick={() => handleVibeClick(vibe.query)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md transition-all duration-300 cursor-pointer shadow-sm ${
+              className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg text-xs font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer border ${
                 isSelected
-                  ? 'bg-emerald-600 text-white shadow-emerald-500/20 scale-105'
-                  : 'bg-black/35 hover:bg-black/55 text-white/90 border border-white/20 hover:border-white/40'
+                  ? 'bg-[#f4f1ea] text-[#121513] border-[#f4f1ea]'
+                  : 'bg-[#121513]/65 hover:bg-[#121513]/85 text-[#f4f1ea]/85 border-[#f4f1ea]/15 hover:border-[#f4f1ea]/30 backdrop-blur-sm'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-emerald-200' : 'text-emerald-400'}`} />
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isSelected ? 'text-[#1e5c45]' : 'text-[#c2bdb3]'
+                }`}
+                strokeWidth={1.5}
+              />
               <span>{vibe.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* ── 2. ULTRA-SLEEK AIRBNB CAPSULE SEARCH BAR (STRICTLY 1 ROW ON DESKTOP/TABLET) ── */}
-      <div className="w-full bg-white rounded-full border border-gray-200/90 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.18)] hover:shadow-[0_18px_48px_-6px_rgba(0,0,0,0.22)] transition-all duration-300 p-1.5 flex items-center justify-between">
-        
-        {/* ============================================================== */}
-        {/* 1. WHERE: DESTINATION PICKER */}
-        {/* ============================================================== */}
+      {/* Main search bar */}
+      <div className="w-full bg-[#fdfbf7] rounded-2xl border border-[#1f1b16]/10 shadow-[0_12px_32px_rgba(18,21,19,0.28)] p-2 flex flex-col sm:flex-row sm:items-center gap-2">
+        {/* Where */}
         <div className="flex-[1.3] relative min-w-0">
           <Popover open={activeTab === 'where'} onOpenChange={(open) => setActiveTab(open ? 'where' : null)}>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`w-full flex items-center gap-2 sm:gap-3 px-3.5 sm:px-5 py-2 rounded-full text-left transition-all duration-200 cursor-pointer ${
-                  activeTab === 'where' 
-                    ? 'bg-gray-100/90 shadow-xs' 
-                    : 'hover:bg-gray-100/60'
+                className={`w-full flex items-center justify-between gap-2 px-4 py-2 rounded-lg text-left transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                  activeTab === 'where' ? 'bg-[#efe9df]' : 'hover:bg-[#f7f4ee]'
                 }`}
               >
                 <div className="flex-1 min-w-0">
-                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">
+                  <span className="block text-xs font-medium text-[#5e554a]">
                     Where
                   </span>
-                  <span className="block text-xs sm:text-sm font-bold text-gray-900 truncate">
-                    {location ? `${location}, Himalayas` : 'Search destinations'}
+                  <span className="block text-sm font-medium text-[#1f1b16] truncate">
+                    {location ? `${location}, Himalayas` : 'Select valley'}
                   </span>
                 </div>
                 {location && (
-                  <span 
+                  <span
                     onClick={(e) => {
                       e.stopPropagation();
                       setLocation('');
                     }}
-                    className="p-1 text-gray-400 hover:text-red-500 hover:bg-gray-200 rounded-full transition-colors shrink-0"
+                    className="p-1 text-[#7b7266] hover:text-[#1f1b16] hover:bg-[#efe9df] rounded-md transition-colors shrink-0"
+                    aria-label="Clear destination"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </span>
                 )}
               </button>
             </PopoverTrigger>
 
-            <PopoverContent 
-              className="w-[92vw] sm:w-[420px] p-4 bg-white border border-gray-100 rounded-3xl shadow-2xl z-[1000] overflow-hidden" 
+            <PopoverContent
+              className="w-[92vw] sm:w-[420px] p-4 bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl shadow-[0_16px_40px_rgba(18,21,19,0.16)] z-[1000] overflow-hidden"
               align="start"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+              <div className="flex items-center justify-between pb-3 border-b border-[#1f1b16]/8 mb-3">
                 <div>
-                  <h4 className="text-sm font-bold text-gray-900">Explore Himalayan Valleys</h4>
-                  <p className="text-[11px] text-gray-400">Handpicked retreats across Himachal & Uttarakhand</p>
+                  <h4 className="text-sm font-medium text-[#1f1b16]">Himalayan valleys</h4>
+                  <p className="text-xs text-[#7b7266]">Verified stays across Himachal & Uttarakhand</p>
                 </div>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                  Popular
+                <span className="font-mono text-xs tabular-nums text-[#5e554a]">
+                  1,450–2,680 m
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto premium-scroll p-0.5">
+              <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto">
                 {SUGGESTED_REGIONS.map((r) => (
                   <button
                     key={r.name}
@@ -212,17 +204,17 @@ const SearchBox = () => {
                       setLocation(r.name);
                       setActiveTab('dates');
                     }}
-                    className="p-2.5 rounded-2xl border border-gray-100 hover:border-emerald-300 hover:bg-emerald-50/40 text-left transition-all cursor-pointer group"
+                    className="p-3 rounded-lg border border-[#1f1b16]/8 hover:border-[#1e5c45]/40 hover:bg-[#f7f4ee] text-left transition-colors duration-150 cursor-pointer"
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-gray-900 group-hover:text-emerald-700 transition-colors">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-sm font-medium text-[#1f1b16] truncate">
                         {r.name}
                       </span>
-                      <span className="text-[9px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
+                      <span className="font-mono text-[11px] tabular-nums text-[#1e5c45] shrink-0">
                         {r.altitude}
                       </span>
                     </div>
-                    <span className="text-[10px] text-gray-400 block truncate">{r.tag}</span>
+                    <span className="text-xs text-[#7b7266] block truncate">{r.tag}</span>
                   </button>
                 ))}
               </div>
@@ -230,83 +222,74 @@ const SearchBox = () => {
           </Popover>
         </div>
 
-        {/* Hairline Divider */}
-        <div className="w-[1px] h-7 bg-gray-200 shrink-0 mx-0.5 sm:mx-1" />
+        <div className="hidden sm:block w-px h-8 bg-[#1f1b16]/10 shrink-0" />
 
-        {/* ============================================================== */}
-        {/* 2. DATES: CHECK-IN & CHECK-OUT (POPUP CALENDAR) */}
-        {/* ============================================================== */}
-        <div className="flex-[1.6] relative min-w-0">
+        {/* Dates */}
+        <div className="flex-[1.5] relative min-w-0">
           <Popover open={activeTab === 'dates'} onOpenChange={(open) => setActiveTab(open ? 'dates' : null)}>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`w-full flex items-center justify-between px-3 sm:px-5 py-2 rounded-full text-left transition-all duration-200 cursor-pointer ${
-                  activeTab === 'dates' 
-                    ? 'bg-gray-100/90 shadow-xs' 
-                    : 'hover:bg-gray-100/60'
+                className={`w-full flex items-center justify-between gap-2 px-4 py-2 rounded-lg text-left transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                  activeTab === 'dates' ? 'bg-[#efe9df]' : 'hover:bg-[#f7f4ee]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">
+                  <span className="block text-xs font-medium text-[#5e554a]">
                     Dates
                   </span>
-                  <span className="block text-xs sm:text-sm font-bold text-gray-900 truncate">
-                    {dateRange?.from && dateRange?.to ? (
-                      `${format(dateRange.from, 'MMM d')} – ${format(dateRange.to, 'MMM d')}`
-                    ) : dateRange?.from ? (
-                      format(dateRange.from, 'MMM d, yyyy')
-                    ) : (
-                      'Add dates'
-                    )}
+                  <span className="block text-sm font-medium text-[#1f1b16] truncate tabular-nums">
+                    {dateRange?.from && dateRange?.to
+                      ? `${format(dateRange.from, 'MMM d')} – ${format(dateRange.to, 'MMM d')}`
+                      : dateRange?.from
+                      ? format(dateRange.from, 'MMM d, yyyy')
+                      : 'Select dates'}
                   </span>
                 </div>
 
                 {nights > 0 && (
-                  <span className="ml-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-full shrink-0 hidden sm:inline-block">
+                  <span className="font-mono text-xs tabular-nums text-[#5e554a] shrink-0">
                     {nights} {nights === 1 ? 'night' : 'nights'}
                   </span>
                 )}
               </button>
             </PopoverTrigger>
 
-            <PopoverContent 
-              className="w-auto p-4 sm:p-5 bg-white border border-gray-100 rounded-3xl shadow-2xl z-[1000] overflow-hidden" 
+            <PopoverContent
+              className="w-auto p-4 sm:p-5 bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl shadow-[0_16px_40px_rgba(18,21,19,0.16)] z-[1000] overflow-hidden"
               align="center"
             >
-              {/* Presets Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 mb-3 gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1f1b16]/8 mb-3 gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-gray-900">Select Stay Dates</h4>
-                  <p className="text-[11px] text-gray-400">Pick check-in and check-out on the calendar</p>
+                  <h4 className="text-sm font-medium text-[#1f1b16]">Stay dates</h4>
+                  <p className="text-xs text-[#7b7266]">Select check-in and check-out</p>
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => applyPreset('thisWeekend')}
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                    className="h-8 px-3 rounded-lg text-xs font-medium bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df] transition-colors cursor-pointer"
                   >
-                    This Weekend 🏔️
+                    This weekend
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPreset('nextWeekend')}
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                    className="h-8 px-3 rounded-lg text-xs font-medium bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df] transition-colors cursor-pointer"
                   >
-                    Next Weekend
+                    Next weekend
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPreset('oneWeek')}
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                    className="h-8 px-3 rounded-lg text-xs font-medium bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df] transition-colors cursor-pointer"
                   >
-                    7-Day Stay
+                    7-day stay
                   </button>
                 </div>
               </div>
 
-              {/* Dual-month Calendar */}
               <ShadcnCalendar
                 mode="range"
                 selected={dateRange}
@@ -318,200 +301,187 @@ const SearchBox = () => {
                 }}
                 numberOfMonths={2}
                 disabled={{ before: new Date() }}
-                className="rounded-2xl"
+                className="rounded-xl"
               />
 
-              {/* Footer */}
-              <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
-                <span className="flex items-center gap-1.5 font-medium text-emerald-700">
-                  <CloudSnow className="w-3.5 h-3.5 text-emerald-500" /> Bukhari wood heating active across stays
+              <div className="mt-3 pt-3 border-t border-[#1f1b16]/8 flex items-center justify-between text-xs text-[#5e554a]">
+                <span className="flex items-center gap-2">
+                  <CloudSnow className="w-4 h-4 text-[#7b7266]" strokeWidth={1.5} />
+                  Bukhari wood heating active across stays
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveTab('who')}
-                  className="font-bold text-emerald-600 hover:underline cursor-pointer"
+                  className="font-medium text-[#1e5c45] hover:underline cursor-pointer"
                 >
-                  Set Guests →
+                  Set guests
                 </button>
               </div>
             </PopoverContent>
           </Popover>
         </div>
 
-        {/* Hairline Divider */}
-        <div className="w-[1px] h-7 bg-gray-200 shrink-0 mx-0.5 sm:mx-1" />
+        <div className="hidden sm:block w-px h-8 bg-[#1f1b16]/10 shrink-0" />
 
-        {/* ============================================================== */}
-        {/* 3. WHO: GUESTS COUNTER */}
-        {/* ============================================================== */}
+        {/* Guests */}
         <div className="flex-[1.1] relative min-w-0">
           <Popover open={activeTab === 'who'} onOpenChange={(open) => setActiveTab(open ? 'who' : null)}>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`w-full flex items-center gap-2 px-3 sm:px-5 py-2 rounded-full text-left transition-all duration-200 cursor-pointer min-w-0 ${
-                  activeTab === 'who' 
-                    ? 'bg-gray-100/90 shadow-xs' 
-                    : 'hover:bg-gray-100/60'
+                className={`w-full flex items-center gap-2 px-4 py-2 rounded-lg text-left transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer min-w-0 ${
+                  activeTab === 'who' ? 'bg-[#efe9df]' : 'hover:bg-[#f7f4ee]'
                 }`}
               >
                 <div className="flex-1 min-w-0">
-                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">
-                    Who
+                  <span className="block text-xs font-medium text-[#5e554a]">
+                    Guests
                   </span>
-                  <span className="block text-xs sm:text-sm font-bold text-gray-900 truncate">
-                    {totalGuests} {totalGuests === 1 ? 'Guest' : 'Guests'}
-                    {pets > 0 && `, ${pets}p`}
+                  <span className="block text-sm font-medium text-[#1f1b16] truncate tabular-nums">
+                    {totalGuests} {totalGuests === 1 ? 'guest' : 'guests'}
+                    {pets > 0 && `, ${pets} ${pets === 1 ? 'pet' : 'pets'}`}
                   </span>
                 </div>
               </button>
             </PopoverTrigger>
 
-            <PopoverContent 
-              className="w-80 p-5 bg-white border border-gray-100 rounded-3xl shadow-2xl z-[1000]" 
+            <PopoverContent
+              className="w-80 p-4 bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl shadow-[0_16px_40px_rgba(18,21,19,0.16)] z-[1000]"
               align="end"
             >
               <div className="space-y-4">
-                {/* Adults */}
-                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div className="flex items-center justify-between pb-3 border-b border-[#1f1b16]/8">
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900">Adults</h4>
-                    <p className="text-[11px] text-gray-400">Ages 13 and above</p>
+                    <h4 className="text-sm font-medium text-[#1f1b16]">Adults</h4>
+                    <p className="text-xs text-[#7b7266]">Ages 13 and above</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setAdults((prev) => Math.max(1, prev - 1))}
                       disabled={adults <= 1}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Decrease adults"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
-                    <span className="text-sm font-bold text-gray-900 w-4 text-center">
+                    <span className="text-sm font-medium text-[#1f1b16] w-5 text-center tabular-nums">
                       {adults}
                     </span>
                     <button
                       type="button"
                       onClick={() => setAdults((prev) => Math.min(16, prev + 1))}
                       disabled={adults >= 16}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Increase adults"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
 
-                {/* Children */}
-                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div className="flex items-center justify-between pb-3 border-b border-[#1f1b16]/8">
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900">Children</h4>
-                    <p className="text-[11px] text-gray-400">Ages 2 to 12</p>
+                    <h4 className="text-sm font-medium text-[#1f1b16]">Children</h4>
+                    <p className="text-xs text-[#7b7266]">Ages 2 to 12</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setChildren((prev) => Math.max(0, prev - 1))}
                       disabled={children <= 0}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Decrease children"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
-                    <span className="text-sm font-bold text-gray-900 w-4 text-center">
+                    <span className="text-sm font-medium text-[#1f1b16] w-5 text-center tabular-nums">
                       {children}
                     </span>
                     <button
                       type="button"
                       onClick={() => setChildren((prev) => Math.min(8, prev + 1))}
                       disabled={children >= 8}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Increase children"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
 
-                {/* Pets */}
                 <div className="flex items-center justify-between pt-1">
                   <div>
-                    <div className="flex items-center gap-1.5">
-                      <h4 className="text-sm font-bold text-gray-900">Pets</h4>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                        Pet Friendly
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-gray-400">Mountain dog along?</p>
+                    <h4 className="text-sm font-medium text-[#1f1b16]">Pets</h4>
+                    <p className="text-xs text-[#7b7266]">Pet-friendly homestays</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setPets((prev) => Math.max(0, prev - 1))}
                       disabled={pets <= 0}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Decrease pets"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
-                    <span className="text-sm font-bold text-gray-900 w-4 text-center">
+                    <span className="text-sm font-medium text-[#1f1b16] w-5 text-center tabular-nums">
                       {pets}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPets((prev) => Math.min(3, prev + 1))}
                       disabled={pets >= 3}
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 flex items-center justify-center text-[#1f1b16] hover:bg-[#f7f4ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      aria-label="Increase pets"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
 
-                {/* Done button */}
                 <button
                   type="button"
                   onClick={() => setActiveTab(null)}
-                  className="w-full rounded-2xl bg-zinc-900 hover:bg-emerald-600 text-white font-bold text-xs h-10 mt-2 cursor-pointer transition-colors"
+                  className="w-full rounded-lg bg-[#1f1b16] hover:bg-[#1e5c45] text-[#fdfbf7] font-medium text-sm h-10 mt-2 cursor-pointer transition-colors duration-150"
                 >
-                  Confirm Guests ({totalGuests})
+                  Confirm ({totalGuests} {totalGuests === 1 ? 'guest' : 'guests'})
                 </button>
               </div>
             </PopoverContent>
           </Popover>
         </div>
 
-        {/* ============================================================== */}
-        {/* 4. SLEEK CIRCULAR MAGNIFYING GLASS ACTION BUTTON (ZERO TEXT) */}
-        {/* ============================================================== */}
-        <div className="shrink-0 pr-0.5 sm:pr-1">
+        {/* Search Action */}
+        <div className="shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveTab(null);
               handleSearch();
             }}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#10b981] hover:bg-[#0e9f6e] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border-0"
-            title="Search Himalayan Stays"
-            aria-label="Search"
+            className="w-full sm:w-auto h-12 px-5 rounded-lg bg-[#1e5c45] hover:bg-[#164634] active:scale-[0.98] text-[#fdfbf7] text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
           >
-            <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.75]" />
+            <Search className="w-4 h-4" strokeWidth={1.5} />
+            <span>Search</span>
           </button>
         </div>
-
       </div>
 
-      {/* ── 3. LIVE HAPPENING HIMALAYAN TICKER STRIP ── */}
-      <div className="flex items-center justify-center mt-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 shadow-xs text-[11px] text-white/90 animate-in fade-in slide-in-from-bottom-1 duration-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-          <span className="font-extrabold uppercase tracking-wider text-[9px] text-emerald-300">
-            Live
+      {/* Quiet Ridge Condition & Elevation Signature */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#f4f1ea]/75 px-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a] shrink-0" />
+          <span className="font-mono tabular-nums text-[#f4f1ea]/90 shrink-0">
+            {currentCondition.region} · {currentCondition.elevation}
           </span>
-          <span className="text-white/40">•</span>
-          <span className="shrink-0">{LIVE_HIMALAYAN_UPDATES[tickerIndex].icon}</span>
-          <span className="font-medium truncate max-w-[280px] sm:max-w-md">
-            {LIVE_HIMALAYAN_UPDATES[tickerIndex].text}
-          </span>
+          <span className="text-[#f4f1ea]/40">—</span>
+          <span className="truncate">{currentCondition.note}</span>
         </div>
+        <span className="font-mono tabular-nums text-[#f4f1ea]/65 hidden md:inline">
+          86% of weekend chalets booked
+        </span>
       </div>
-
     </div>
   );
 };
