@@ -37,6 +37,26 @@ export const requireAuth = (req: AuthRequest, res: Response, next: NextFunction)
   }
 };
 
+export const optionalAuth = (req: AuthRequest, _res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.split(' ')[1];
+      if (token) {
+        const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET) as any;
+        req.user = {
+          userId: decoded.userId,
+          role: decoded.role,
+          kycStatus: decoded.kycStatus
+        };
+      }
+    }
+  } catch {
+    // Ignore invalid/expired token for optional auth and proceed as guest
+  }
+  next();
+};
+
 export const requireRole = (roles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
