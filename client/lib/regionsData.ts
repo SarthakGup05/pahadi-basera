@@ -52,7 +52,7 @@ export const regionsList: RegionItem[] = [
     num: '01',
     title: 'Munsiyari',
     subtitle: 'Sunset over Panchachuli peaks.',
-    bannerImage: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=1600&auto=format&fit=crop',
+    bannerImage: '/images/regions/munsiyari.jpg',
     elevation: '2,200m',
     bestTime: 'Oct to May',
     temperature: {
@@ -79,7 +79,7 @@ export const regionsList: RegionItem[] = [
     num: '02',
     title: 'Chopta',
     subtitle: "India's serene mini Switzerland.",
-    bannerImage: 'https://images.unsplash.com/photo-1589136777351-fd6e473e09a5?q=80&w=1600&auto=format&fit=crop',
+    bannerImage: '/images/regions/chopta.jpg',
     elevation: '2,680m',
     bestTime: 'Apr to Jun, Sep to Nov',
     temperature: {
@@ -106,7 +106,7 @@ export const regionsList: RegionItem[] = [
     num: '03',
     title: 'Auli',
     subtitle: 'Pristine, snow-draped ski slopes.',
-    bannerImage: 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?q=80&w=1600&auto=format&fit=crop',
+    bannerImage: '/images/regions/auli.jpg',
     elevation: '2,800m',
     bestTime: 'Dec to Mar (Snow), Jul to Oct (Meadows)',
     temperature: {
@@ -133,7 +133,7 @@ export const regionsList: RegionItem[] = [
     num: '04',
     title: 'Kausani',
     subtitle: '300km panoramic peak views.',
-    bannerImage: 'https://images.unsplash.com/photo-1622396481328-9b1b78cdd9fd?q=80&w=1600&auto=format&fit=crop',
+    bannerImage: '/images/regions/kausani.jpg',
     elevation: '1,890m',
     bestTime: 'Sep to May',
     temperature: {
