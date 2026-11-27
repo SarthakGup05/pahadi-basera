@@ -26,6 +26,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import ImageUploadDropzone from '@/components/ui/ImageUploadDropzone';
 import { toast } from 'sonner';
 
@@ -52,16 +59,66 @@ export default function JoinCommunityPage() {
   // Form states
   const [fullName, setFullName] = useState('');
   const [handle, setHandle] = useState('');
+  const [handleTouched, setHandleTouched] = useState(false);
+  const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [specialty, setSpecialty] = useState('Slow Living & Homestays');
   const [portfolioUrl, setPortfolioUrl] = useState('');
   const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [otp, setOtp] = useState('');
+  const [kycDocumentUrl, setKycDocumentUrl] = useState('');
   const [upiId, setUpiId] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifiedData, setVerifiedData] = useState<any>(null);
+  const [underReviewModalOpen, setUnderReviewModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Auto-suggest usernames like Gmail / Google / Instagram from Full Legal Name
+  const usernameSuggestions = React.useMemo(() => {
+    const parts = fullName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, '')
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return [];
+    const first = parts[0];
+    const last = parts.length > 1 ? parts[parts.length - 1] : '';
+    const candidates = last
+      ? [
+          `${first}.${last}`,
+          `${first}_${last}`,
+          `${first}${last}_pb`,
+          `${first}.himalayas`,
+        ]
+      : [
+          `${first}_pb`,
+          `${first}.himalayas`,
+          `${first}_travels`,
+          `${first}26`,
+        ];
+    return Array.from(new Set(candidates)).slice(0, 4);
+  }, [fullName]);
+
+  const handleFullNameChange = (val: string) => {
+    setFullName(val);
+    if (!handleTouched) {
+      const parts = val
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .split(/\s+/)
+        .filter(Boolean);
+      if (parts.length > 1) {
+        setHandle(`${parts[0]}.${parts[parts.length - 1]}`);
+      } else if (parts.length === 1) {
+        setHandle(`${parts[0]}_pb`);
+      } else {
+        setHandle('');
+      }
+    }
+  };
 
   // Format Aadhaar with spaces
   const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,12 +127,18 @@ export default function JoinCommunityPage() {
     setAadhaarNumber(parts.join(' '));
   };
 
-  // Submit Verification (Step 3 -> Step 4)
+  // Submit Manual KYC (Step 3 -> Step 4 + Compliance Review Modal)
   const handleVerifyKyc = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanAadhaar = aadhaarNumber.replace(/\D/g, '');
     if (cleanAadhaar.length !== 12) {
       toast.error('Please enter a valid 12-digit Aadhaar number.');
+      setStep(2);
+      return;
+    }
+
+    if (!kycDocumentUrl.trim()) {
+      toast.error('Please upload your identity document for Super Admin review.');
       setStep(2);
       return;
     }
@@ -88,75 +151,62 @@ export default function JoinCommunityPage() {
     setIsVerifying(true);
     try {
       const { data } = await api.post('/api/kyc/verify-aadhaar', {
-        fullName,
+        fullName: fullName.trim(),
+        creatorHandle: handle.replace(/^@/, ''),
+        email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
         aadhaarNumber: cleanAadhaar,
-        socialProfile: handle ? `@${handle.replace('@', '')}` : portfolioUrl,
+        kycDocumentUrl: kycDocumentUrl.trim(),
+        socialProfile: portfolioUrl.trim(),
         bio,
-        upiId
+        avatarUrl,
+        upiId: upiId.trim()
       });
 
-      const userObj = data.user || {
-        fullName,
-        handle: handle.replace('@', '') || fullName.toLowerCase().replace(/\s+/g, '_'),
+      const userObj = {
+        ...(data.user || {}),
+        fullName: data.user?.fullName || fullName.trim(),
+        handle: data.user?.creatorHandle || handle.replace(/^@/, ''),
         avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
         isVerified: false,
         kycStatus: 'PENDING',
         commissionRate: 0.08,
         specialty,
-        upiId,
+        upiId: upiId.trim(),
+        kycDocumentUrl: kycDocumentUrl.trim(),
+        socialProfile: portfolioUrl.trim(),
         bio
       };
 
       setVerifiedData(userObj);
       localStorage.setItem('pb_creator_profile', JSON.stringify(userObj));
       setStep(4);
-      toast.success('DigiLocker KYC submitted! Awaiting Super Admin onboarding approval.');
-    } catch (err) {
-      fallbackVerification();
+      setUnderReviewModalOpen(true);
+      toast.success('KYC documents submitted for Super Admin review.');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to submit KYC application. Please check your details and try again.');
     } finally {
       setIsVerifying(false);
     }
   };
 
-  const fallbackVerification = () => {
-    const cleanHandle = handle.replace('@', '') || fullName.toLowerCase().replace(/\s+/g, '_') || 'himalayan_soul';
-
-    const mockProfile = {
-      fullName: fullName || 'Himalayan Explorer',
-      handle: cleanHandle,
-      role: 'GUEST',
-      isVerified: false,
-      kycStatus: 'PENDING',
-      commissionRate: 0.08,
-      digilockerVerified: true,
-      bio: bio || 'Slow travel writer and high-altitude explorer in the Indian Himalayas.',
-      specialty,
-      upiId,
-      avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'
-    };
-
-    localStorage.setItem('pb_creator_profile', JSON.stringify(mockProfile));
-    setVerifiedData(mockProfile);
-    setStep(4);
-    toast.success('DigiLocker verification submitted! Application queued for Super Admin review.');
-  };
-
   const checkApprovalStatus = async () => {
     try {
-      const { data } = await api.get('/api/kyc/status');
+      const lookupEmail = verifiedData?.email || email.trim();
+      const { data } = await api.get(lookupEmail ? `/api/kyc/status?email=${encodeURIComponent(lookupEmail)}` : '/api/kyc/status');
       if (data && (data.kycStatus === 'VERIFIED' || data.role === 'BLOGGER')) {
         const approved = {
           ...verifiedData,
           ...data,
           isVerified: true,
           kycStatus: 'VERIFIED',
-          referralCode: data.referralCode || verifiedData?.referralCode || 'HIMALAYA8'
+          referralCode: data.referralCode || verifiedData?.referralCode
         };
         setVerifiedData(approved);
         localStorage.setItem('pb_creator_profile', JSON.stringify(approved));
-        toast.success('Congratulations! Super Admin has approved your creator onboarding!');
+        toast.success('Super Admin approved your creator onboarding!');
       } else {
-        toast.info('Your application is currently in the Super Admin review queue.');
+        toast.info('Your creator account is still under Super Admin review.');
       }
     } catch {
       // Check local storage updates from Super Admin actions
@@ -295,11 +345,40 @@ export default function JoinCommunityPage() {
                     type="text"
                     placeholder="e.g. Aarav Semwal"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => handleFullNameChange(e.target.value)}
                     className="border-stone-200 rounded-xl h-11 text-sm focus:ring-[#10b981] focus:border-[#10b981]"
                     required
                   />
-                  <p className="text-[11px] text-stone-400 mt-1">Must match your Aadhaar ID for instant DigiLocker authentication.</p>
+                  <p className="text-[11px] text-stone-400 mt-1">Must match your government ID for Super Admin KYC review.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                      Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <Input
+                      type="email"
+                      placeholder="aarav@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="border-stone-200 rounded-xl h-11 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                      Phone Number <span className="text-rose-500">*</span>
+                    </label>
+                    <Input
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      className="border-stone-200 rounded-xl h-11 text-sm"
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -311,12 +390,37 @@ export default function JoinCommunityPage() {
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm font-semibold">@</span>
                       <Input
                         type="text"
-                        placeholder="aarav_himalayas"
+                        placeholder="aarav.semwal"
                         value={handle}
-                        onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
+                        onChange={(e) => {
+                          setHandleTouched(true);
+                          setHandle(e.target.value.replace(/[^a-zA-Z0-9._]/g, '').toLowerCase());
+                        }}
                         className="pl-8 border-stone-200 rounded-xl h-11 text-sm font-mono"
                       />
                     </div>
+                    {usernameSuggestions.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="text-[10px] text-stone-400">Suggested:</span>
+                        {usernameSuggestions.map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => {
+                              setHandleTouched(true);
+                              setHandle(s);
+                            }}
+                            className={`text-[11px] font-mono px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
+                              handle === s
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold'
+                                : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
+                            }`}
+                          >
+                            @{s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -338,18 +442,20 @@ export default function JoinCommunityPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                    Instagram or Travel Portfolio
+                    Instagram Handle or Social Profile <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <InstagramIcon className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <Input
                       type="text"
-                      placeholder="instagram.com/yourhandle or personal site"
+                      placeholder="@your_instagram or instagram.com/yourhandle"
                       value={portfolioUrl}
                       onChange={(e) => setPortfolioUrl(e.target.value)}
                       className="pl-9 border-stone-200 rounded-xl h-11 text-xs"
+                      required
                     />
                   </div>
+                  <p className="text-[11px] text-stone-400 mt-1">Required so our team can verify your travel content and audience.</p>
                 </div>
 
                 <div>
@@ -373,33 +479,49 @@ export default function JoinCommunityPage() {
                       toast.error('Please enter your full legal name');
                       return;
                     }
+                    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                      toast.error('Please enter a valid email address');
+                      return;
+                    }
+                    if (!phoneNumber.trim() || phoneNumber.replace(/\D/g, '').length < 10) {
+                      toast.error('Please enter a valid phone number');
+                      return;
+                    }
+                    if (!handle.trim()) {
+                      toast.error('Please choose or type a creator handle');
+                      return;
+                    }
+                    if (!portfolioUrl.trim()) {
+                      toast.error('Instagram handle or social profile is required');
+                      return;
+                    }
                     setStep(2);
                   }}
                   className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs rounded-xl px-6 h-11 flex items-center gap-2 cursor-pointer shadow-sm"
                 >
-                  Continue to DigiLocker <ArrowRight className="w-4 h-4" />
+                  Continue to KYC Upload <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>
             </div>
           )}
 
-          {/* STEP 2: DigiLocker KYC */}
+          {/* STEP 2: Manual KYC Document Upload */}
           {step === 2 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#10b981]" />
-                  2. DigiLocker Identity Check
+                  2. Manual KYC Document Upload
                 </h2>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  To ensure genuine community recommendations and zero spam, we verify creator identities via UIDAI standards.
+                  Upload a clear photo or scan of your government ID. Our Super Admin team manually reviews every application before granting creator access.
                 </p>
               </div>
 
               <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-start gap-3">
                 <Lock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <div className="text-xs text-emerald-900 leading-relaxed">
-                  <strong>Encrypted & Safe:</strong> Only the last 4 digits are retained for compliance. No biometric or sensitive records are stored.
+                  <strong>Strict Compliance:</strong> Only the last 4 digits of your ID number are retained. Your uploaded document is reviewed solely by the Super Admin before publishing or referral privileges are unlocked.
                 </div>
               </div>
 
@@ -421,19 +543,31 @@ export default function JoinCommunityPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                    Aadhaar OTP (Automated Sandbox)
+                    Upload Government ID Document (Aadhaar / Passport / DL) <span className="text-rose-500">*</span>
                   </label>
-                  <div className="relative">
-                    <Smartphone className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      type="text"
-                      placeholder="Enter 6-digit OTP (or proceed for auto-verify)"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="pl-9 border-stone-200 rounded-xl h-11 text-xs font-mono"
-                      maxLength={6}
-                    />
-                  </div>
+                  <ImageUploadDropzone
+                    folder="kyc"
+                    multiple={false}
+                    maxFiles={1}
+                    maxSizeMB={8}
+                    label="Upload ID Document for Super Admin Review"
+                    hint="Clear front photo or scan (JPEG, PNG, WebP)"
+                    onUploadSuccess={(results) => {
+                      if (results.length > 0) {
+                        setKycDocumentUrl(results[0].url);
+                        toast.success('KYC document uploaded for Super Admin review!');
+                      }
+                    }}
+                  />
+                  {kycDocumentUrl && (
+                    <div className="flex items-center gap-3 p-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl mt-2">
+                      <img src={kycDocumentUrl} alt="KYC Document Preview" className="w-12 h-12 rounded-lg object-cover border border-emerald-300" />
+                      <div className="text-xs min-w-0">
+                        <span className="font-bold text-emerald-800 block">Document Attached</span>
+                        <span className="text-[10px] text-emerald-600 truncate block max-w-xs">{kycDocumentUrl}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -450,6 +584,10 @@ export default function JoinCommunityPage() {
                     const clean = aadhaarNumber.replace(/\D/g, '');
                     if (clean.length !== 12) {
                       toast.error('Please enter a 12-digit Aadhaar number');
+                      return;
+                    }
+                    if (!kycDocumentUrl.trim()) {
+                      toast.error('Please upload your identity document before continuing');
                       return;
                     }
                     setStep(3);
@@ -523,10 +661,10 @@ export default function JoinCommunityPage() {
                 >
                   {isVerifying ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Verifying DigiLocker...
+                      <Loader2 className="w-4 h-4 animate-spin" /> Submitting KYC Documents...
                     </span>
                   ) : (
-                    'Activate Verified Creator Status'
+                    'Submit Application for Review'
                   )}
                 </Button>
               </div>
@@ -647,6 +785,52 @@ export default function JoinCommunityPage() {
         </div>
 
       </main>
+
+      {/* Strict Compliance Under-Review Modal */}
+      <Dialog open={underReviewModalOpen} onOpenChange={setUnderReviewModalOpen}>
+        <DialogContent className="max-w-md w-full bg-[#fdfbf7] border border-[#1f1b16]/10 rounded-2xl p-6 sm:p-8 text-[#1f1b16]">
+          <DialogHeader className="text-left space-y-2">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 mb-1">
+              <Clock className="w-5 h-5" />
+            </div>
+            <DialogTitle className="text-xl font-semibold text-[#1f1b16]">
+              Creator Account Under Review
+            </DialogTitle>
+            <DialogDescription className="text-sm text-[#5e554a] leading-relaxed">
+              Your creator profile, KYC document, and UPI payout details have been received. Per Pahadi Basera compliance, you are not directly allowed to publish stories or receive an active referral code until a Super Admin reviews and approves your application.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-xl p-4 space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[#7b7266]">Creator Handle</span>
+              <span className="font-mono font-medium text-[#1f1b16]">@{handle}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#7b7266]">Social Profile</span>
+              <span className="font-medium text-[#1f1b16] truncate max-w-[200px]">{portfolioUrl}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#7b7266]">KYC Document</span>
+              <span className="font-semibold text-[#1e5c45]">Uploaded & Queued</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#7b7266]">Payout UPI ID</span>
+              <span className="font-mono text-[#1f1b16]">{upiId}</span>
+            </div>
+          </div>
+
+          <div className="mt-5 flex justify-end gap-2">
+            <Button
+              type="button"
+              onClick={() => setUnderReviewModalOpen(false)}
+              className="w-full h-11 rounded-[10px] bg-[#1e5c45] hover:bg-[#174836] text-[#fdfbf7] text-sm font-medium cursor-pointer"
+            >
+              Understood
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

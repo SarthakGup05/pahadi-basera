@@ -96,7 +96,15 @@ export default function CreateStoryModal({
     try {
       const { data } = await api.post('/api/blogs', postPayload);
       onPostCreated(data.post || { ...postPayload, id: String(Date.now()), createdAt: new Date().toISOString() });
-      toast.success('Your Himalayan Journal story is live!');
+      const activeCoupon = data?.couponCode || creatorProfile?.referralCode;
+      if (activeCoupon) {
+        toast.success(
+          `Story published! Share coupon ${activeCoupon} (${data?.discountPercentage || 5}% guest discount · ${data?.commissionPercentage || 8}% commission).`,
+          { duration: 6000 }
+        );
+      } else {
+        toast.success('Your Himalayan Journal story is live!');
+      }
       onClose();
       return;
     } catch (e) {

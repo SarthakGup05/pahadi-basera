@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Mail, 
   Phone, 
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import Banner from '@/components/ui/Banner';
 
 export default function ContactPage() {
+  const router = useRouter();
   const breadcrumbs = [
     { label: 'Home', href: '/' },
     { label: 'Contact Us', isCurrent: true }
@@ -67,6 +69,7 @@ export default function ContactPage() {
     
     // Emulate premium API transition latency
     setTimeout(() => {
+      const subjectTitle = form.subject || 'General Inquiry';
       setIsSubmitting(false);
       setIsSuccess(true);
       setForm({
@@ -76,7 +79,12 @@ export default function ContactPage() {
         subject: 'Bookings',
         message: ''
       });
-    }, 1500);
+      const qs = new URLSearchParams({
+        type: 'contact',
+        title: subjectTitle,
+      });
+      router.push(`/thank-you?${qs.toString()}`);
+    }, 800);
   };
 
   return (
