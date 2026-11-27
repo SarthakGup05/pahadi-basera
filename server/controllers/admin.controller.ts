@@ -318,11 +318,69 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Booking not found.' });
     }
 
-    const updated = await prisma.booking.update({
-      where: { id },
-      data: {
-        status: status as BookingStatus,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const updatedBooking = await tx.booking.update({
+        where: { id },
+        data: {
+          status: status as BookingStatus,
+        },
+      });
+
+      const referral = await tx.referralEarning.findUnique({
+        where: { bookingId: id },
+        include: {
+          blogger: {
+            select: { id: true, fullName: true, email: true, pendingBalance: true, totalEarnings: true }
+          }
+        }
+      });
+
+      if (referral) {
+        if (status === 'CONFIRMED' && referral.status === 'PENDING') {
+          await tx.referralEarning.update({
+            where: { id: referral.id },
+            data: { status: 'CONFIRMED' }
+          });
+          await tx.user.update({
+            where: { id: referral.bloggerId },
+            data: {
+              pendingBalance: Math.max(0, (referral.blogger.pendingBalance || 0) - referral.commissionAmount),
+              totalEarnings: { increment: referral.commissionAmount }
+            }
+          });
+          await tx.notification.create({
+            data: {
+              title: 'Affiliate Commission Confirmed',
+              desc: `₹${referral.commissionAmount.toLocaleString('en-IN')} commission confirmed for ${referral.blogger.fullName || referral.blogger.email} (${booking.referralCodeUsed || 'COUPON'}).`,
+              type: 'affiliate',
+              unread: true
+            }
+          });
+        } else if (status === 'CANCELLED' && (referral.status === 'PENDING' || referral.status === 'CONFIRMED')) {
+          const prevStatus = referral.status;
+          await tx.referralEarning.update({
+            where: { id: referral.id },
+            data: { status: 'CANCELLED' }
+          });
+          if (prevStatus === 'PENDING') {
+            await tx.user.update({
+              where: { id: referral.bloggerId },
+              data: {
+                pendingBalance: Math.max(0, (referral.blogger.pendingBalance || 0) - referral.commissionAmount)
+              }
+            });
+          } else if (prevStatus === 'CONFIRMED') {
+            await tx.user.update({
+              where: { id: referral.bloggerId },
+              data: {
+                totalEarnings: Math.max(0, (referral.blogger.totalEarnings || 0) - referral.commissionAmount)
+              }
+            });
+          }
+        }
+      }
+
+      return updatedBooking;
     });
 
     return res.status(200).json(updated);
@@ -353,10 +411,12 @@ export const getPendingCreators = async (req: AuthRequest, res: Response) => {
         email: true,
         phoneNumber: true,
         fullName: true,
+        creatorHandle: true,
         bio: true,
         avatarUrl: true,
         socialProfile: true,
         aadhaarNumber: true,
+        kycDocumentUrl: true,
         digilockerVerified: true,
         kycStatus: true,
         upiId: true,
@@ -388,9 +448,11 @@ export const getOnboardedCreators = async (req: AuthRequest, res: Response) => {
         email: true,
         phoneNumber: true,
         fullName: true,
+        creatorHandle: true,
         bio: true,
         avatarUrl: true,
         socialProfile: true,
+        kycDocumentUrl: true,
         role: true,
         kycStatus: true,
         kycVerifiedAt: true,
@@ -400,6 +462,24 @@ export const getOnboardedCreators = async (req: AuthRequest, res: Response) => {
         totalEarnings: true,
         pendingBalance: true,
         createdAt: true,
+        referralEarnings: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            booking: {
+              select: {
+                id: true,
+                checkIn: true,
+                checkOut: true,
+                totalCost: true,
+                status: true,
+                referralCodeUsed: true,
+                property: {
+                  select: { title: true, location: true }
+                }
+              }
+            }
+          }
+        },
         _count: {
           select: {
             authoredPosts: true,
@@ -409,7 +489,35 @@ export const getOnboardedCreators = async (req: AuthRequest, res: Response) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    return res.status(200).json(creators);
+
+    const enriched = creators.map((c) => {
+      const activeEarnings = c.referralEarnings.filter((r) => r.status !== 'CANCELLED');
+      const referredRevenue = activeEarnings.reduce((sum, r) => sum + r.stayAmount, 0);
+      const pendingPayout = activeEarnings
+        .filter((r) => r.status === 'PENDING')
+        .reduce((sum, r) => sum + r.commissionAmount, 0);
+      const readyForPayout = activeEarnings
+        .filter((r) => r.status === 'CONFIRMED')
+        .reduce((sum, r) => sum + r.commissionAmount, 0);
+      const paidOut = activeEarnings
+        .filter((r) => r.status === 'PAID')
+        .reduce((sum, r) => sum + r.commissionAmount, 0);
+
+      return {
+        ...c,
+        referralSummary: {
+          totalReferrals: activeEarnings.length,
+          confirmedReferrals: activeEarnings.filter((r) => r.status === 'CONFIRMED' || r.status === 'PAID').length,
+          referredRevenue,
+          pendingPayout,
+          readyForPayout,
+          paidOut,
+          totalEarned: readyForPayout + paidOut,
+        },
+      };
+    });
+
+    return res.status(200).json(enriched);
   } catch (error: any) {
     return res.status(500).json({ error: 'Failed to fetch onboarded creators', details: error.message });
   }
@@ -597,5 +705,61 @@ export const toggleDispatchVerification = async (req: AuthRequest, res: Response
     });
   } catch (error: any) {
     return res.status(500).json({ error: 'Failed to toggle dispatch verification', details: error.message });
+  }
+};
+
+/**
+ * Super Admin: Mark a creator's referral commission as PAID
+ */
+export const markReferralPaid = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const earning = await prisma.referralEarning.findUnique({
+      where: { id },
+      include: {
+        blogger: {
+          select: { id: true, fullName: true, email: true, pendingBalance: true }
+        }
+      }
+    });
+
+    if (!earning) {
+      return res.status(404).json({ error: 'Referral earning record not found' });
+    }
+    if (earning.status === 'PAID') {
+      return res.status(400).json({ error: 'This referral earning has already been paid.' });
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const paidEarning = await tx.referralEarning.update({
+        where: { id },
+        data: { status: 'PAID', paidAt: new Date() }
+      });
+
+      if (earning.status === 'PENDING') {
+        await tx.user.update({
+          where: { id: earning.bloggerId },
+          data: {
+            pendingBalance: Math.max(0, (earning.blogger.pendingBalance || 0) - earning.commissionAmount),
+            totalEarnings: { increment: earning.commissionAmount }
+          }
+        });
+      }
+
+      await tx.notification.create({
+        data: {
+          title: 'Affiliate Payout Disbursed',
+          desc: `Marked ₹${earning.commissionAmount.toLocaleString('en-IN')} payout as PAID for ${earning.blogger.fullName || earning.blogger.email}.`,
+          type: 'affiliate',
+          unread: true
+        }
+      });
+
+      return paidEarning;
+    });
+
+    return res.status(200).json({ message: 'Referral payout marked as PAID', earning: updated });
+  } catch (error: any) {
+    return res.status(500).json({ error: 'Failed to mark referral as paid', details: error.message });
   }
 };

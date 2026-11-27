@@ -13,7 +13,8 @@ import {
   toggleCreatorRole,
   getAllCreatorDispatches,
   deleteCreatorDispatch,
-  toggleDispatchVerification
+  toggleDispatchVerification,
+  markReferralPaid
 } from '../controllers/admin.controller.js';
 
 const router = Router();
@@ -36,5 +37,6 @@ router.put('/creators/:id/role', toggleCreatorRole);
 router.get('/creators/content', getAllCreatorDispatches);
 router.delete('/creators/content/:id', deleteCreatorDispatch);
 router.put('/creators/content/:id/toggle-verified', toggleDispatchVerification);
+router.post('/referrals/:id/pay', markReferralPaid);
 
 export default router;
