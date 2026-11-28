@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Car, ShieldCheck, Compass, Star, ArrowUpRight } from 'lucide-react';
 import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
+import { SectionPattern } from '@/components/ui/SectionPattern';
 
 const FEATURES = [
   {
@@ -27,9 +28,10 @@ const TaxiRental = () => {
   return (
     <section
       id="transit-preview"
-      className="w-full py-14 md:py-20 bg-[#f7f4ee] border-b border-[#1f1b16]/8 font-sans"
+      className="relative overflow-hidden w-full py-14 md:py-20 bg-[#f7f4ee] border-b border-[#1f1b16]/8 font-sans"
     >
-      <div className="max-w-6xl mx-auto px-6 md:px-8">
+      <SectionPattern variant="contour" />
+      <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left: Clean Vehicle Showcase */}
           <ScrollReveal className="lg:col-span-6 relative h-[360px] sm:h-[440px] w-full rounded-2xl overflow-hidden border border-[#1f1b16]/10 bg-[#121513] shadow-[0_12px_32px_rgba(31,27,22,0.08)]">

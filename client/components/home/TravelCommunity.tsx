@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
+import { SectionPattern } from '@/components/ui/SectionPattern';
 
 const TravelCommunity = () => {
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -59,9 +60,10 @@ const TravelCommunity = () => {
   return (
     <section
       id="community"
-      className="w-full py-14 md:py-20 bg-[#f7f4ee] font-sans"
+      className="relative overflow-hidden w-full py-14 md:py-20 bg-[#f7f4ee] font-sans"
     >
-      <div className="max-w-6xl mx-auto px-6 md:px-8">
+      <SectionPattern variant="waves" />
+      <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-8">
         {/* Section Header */}
         <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div className="max-w-xl">

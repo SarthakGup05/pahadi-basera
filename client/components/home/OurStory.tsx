@@ -4,14 +4,16 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Star } from 'lucide-react';
 import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
+import { SectionPattern } from '@/components/ui/SectionPattern';
 
 const OurStory = () => {
   return (
     <section
       id="our-story"
-      className="w-full py-14 md:py-20 bg-[#efe9df] border-b border-[#1f1b16]/8 font-sans"
+      className="relative overflow-hidden w-full py-14 md:py-20 bg-[#efe9df] border-b border-[#1f1b16]/8 font-sans"
     >
-      <div className="max-w-6xl mx-auto px-6 md:px-8">
+      <SectionPattern variant="waves" />
+      <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left: Clean Two-Photo Composition */}
           <ScrollReveal className="lg:col-span-6 relative h-[380px] sm:h-[460px] w-full group">

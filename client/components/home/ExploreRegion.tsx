@@ -4,6 +4,7 @@ import React from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { ScrollReveal, HeadingUnderline } from '@/components/ui/ScrollReveal';
+import { SectionPattern } from '@/components/ui/SectionPattern';
 
 const REGIONS = [
   {
@@ -48,9 +49,10 @@ const ExploreRegion = () => {
   return (
     <section
       id="regions"
-      className="w-full py-12 md:py-16 bg-[#f7f4ee] border-b border-[#1f1b16]/8 font-sans"
+      className="relative overflow-hidden w-full py-12 md:py-16 bg-[#f7f4ee] border-b border-[#1f1b16]/8 font-sans"
     >
-      <div className="max-w-6xl mx-auto px-6 md:px-8">
+      <SectionPattern variant="ridge" />
+      <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-8">
         {/* Section Header */}
         <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>

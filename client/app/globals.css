@@ -126,6 +126,12 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 84px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }
 
@@ -211,4 +217,54 @@
 
 .dark * {
   scrollbar-color: rgba(244, 241, 234, 0.22) #121513;
+}
+
+@keyframes pb-pillar-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pb-ken-burns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes pb-progress-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.pb-pillar-enter {
+  animation: pb-pillar-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pb-ken-burns {
+  animation: pb-ken-burns 5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pb-progress-fill {
+  transform-origin: left center;
+  animation: pb-progress-fill 5000ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-pillar-enter,
+  .pb-ken-burns,
+  .pb-progress-fill {
+    animation: none !important;
+  }
 }

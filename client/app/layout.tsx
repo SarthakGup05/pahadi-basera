@@ -6,6 +6,7 @@ import Footer from "@/components/footer";
 import Loader from "@/components/Loader";
 import CustomCursor from "@/components/CustomCursor";
 import ClickMicroInteraction from "@/components/ui/ClickMicroInteraction";
+import SmoothScroll from "@/components/ui/SmoothScroll";
 import UtilityRail from "@/components/ui/UtilityRail";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col loader-active" suppressHydrationWarning>
         <Loader />
+        <SmoothScroll />
         <CustomCursor />
         <ClickMicroInteraction />
         <UtilityRail />
